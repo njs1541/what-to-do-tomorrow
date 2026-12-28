@@ -11,6 +11,7 @@ const CLOSED_TEXT: Record<ClosedReason, string> = {
   version: "앱 버전이 달라요. 새로고침한 뒤 다시 들어와 주세요.",
   kicked: "방장이 방에서 내보냈어요.",
   ended: "방장이 방을 닫았어요.",
+  replaced: "다른 화면에서 같은 자리로 들어왔어요.",
 };
 const RETRY_MS = 1000;
 
@@ -67,18 +68,22 @@ export class GuestSession implements Session {
   }
 
   private async connect(tries: number) {
+    let found = false;
     for (let i = 0; i < tries && !this.closed; i++) {
       if (i > 0) await new Promise((r) => setTimeout(r, RETRY_MS));
       if (this.closed) return;
       try {
-        this.host = await this.transport.join(this.options.code);
+        const host = await this.transport.join(this.options.code);
+        if (this.closed) return;
+        this.host = host;
         this.post({ t: "hello", v: PROTOCOL_VERSION, name: cleanName(this.options.name), token: this.token });
         return;
       } catch (e) {
-        if (!(e instanceof HostNotFoundError)) return this.end("연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        // 방은 있는데 연결이 안 되는 경우를 구분해 안내한다.
+        found = !(e instanceof HostNotFoundError);
       }
     }
-    if (!this.closed) this.end("방을 찾지 못했어요. 코드를 확인해 주세요.");
+    this.end(found ? "연결하지 못했어요. 와이파이나 모바일 데이터로 바꿔서 다시 시도해 주세요." : "방을 찾지 못했어요. 코드를 확인해 주세요.");
   }
 
   private receive(msg: HostMessage) {
@@ -87,13 +92,13 @@ export class GuestSession implements Session {
       this.options.save?.({ role: "guest", code: this.options.code, name: this.options.name, token: msg.token });
     } else if (msg.t === "room") this.set({ status: "joined", room: msg.room });
     else if (msg.t === "error") this.set({ notice: { id: (this.snapshot.notice?.id ?? 0) + 1, text: msg.message } });
-    else if (msg.t === "closed") this.end(CLOSED_TEXT[msg.reason]);
+    else if (msg.t === "closed") this.end(CLOSED_TEXT[msg.reason], msg.reason === "replaced");
   }
 
-  private end(text: string | null) {
+  private end(text: string | null, keepSaved = false) {
     if (this.closed) return;
     this.closed = true;
-    this.options.save?.(null);
+    if (!keepSaved) this.options.save?.(null);
     this.transport.close();
     this.set({ status: "closed", closedText: text });
   }

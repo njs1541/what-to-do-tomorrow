@@ -31,7 +31,7 @@ export interface RoomView {
   game: PlayerView | null;
 }
 
-export type ClosedReason = "full" | "playing" | "version" | "kicked" | "ended";
+export type ClosedReason = "full" | "playing" | "version" | "kicked" | "ended" | "replaced";
 
 export type ClientMessage =
   | { t: "hello"; v: number; name: string; token?: string }

@@ -15,7 +15,7 @@ export function Lab() {
   });
   const change = (patch: Record<string, string>) => {
     const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries({ code: randomCode(), ...patch })) p.set(k, v);
+    for (const [k, v] of Object.entries({ code: randomCode(), ...patch })) v ? p.set(k, v) : p.delete(k);
     history.replaceState(null, "", `?${p}`);
     setParams(p);
   };
@@ -40,11 +40,19 @@ export function Lab() {
             <option value="30">30초</option>
           </select>
         </label>
+        <label>
+          연결{" "}
+          <select value={params.get("net") ? "1" : ""} onChange={(e) => change({ net: e.target.value })}>
+            <option value="">탭끼리</option>
+            <option value="1">인터넷 (PeerJS)</option>
+          </select>
+        </label>
         <button onClick={() => change({})}>새 방으로 다시</button>
       </header>
       <div className="phones">
         {NAMES.slice(0, n).map((name, i) => {
           const q = new URLSearchParams({ slot: String(i + 1), auto: i ? "join" : "host", code, name, call });
+          if (params.has("net")) q.set("net", "1");
           return <iframe key={`${code}-${i}`} title={`${name}의 폰`} src={`./?${q}`} />;
         })}
       </div>

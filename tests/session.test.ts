@@ -81,6 +81,20 @@ describe("방", () => {
   });
 });
 
+describe("같은 자리", () => {
+  it("다른 화면에서 같은 자리로 들어오면 이전 화면은 닫힌다", async () => {
+    const { host, guests, code, store } = await makeRoom(2);
+    const token = store.guests[0]!.token;
+    const again = new GuestSession(new TabTransport(), { name: "친구", code, token });
+    open.push(again);
+    await again.open();
+    await until(() => guests[0].s.getSnapshot().status === "closed" && again.getSnapshot().status === "joined");
+    expect(guests[0].s.getSnapshot().closedText).toMatch("다른 화면");
+    expect(store.guests[0]).not.toBeNull();
+    expect(room(host).members).toHaveLength(3);
+  });
+});
+
 describe("게임 진행", () => {
   it("4명이 끝까지 하면 모두의 점수가 같고, 다시 할 수 있다", async () => {
     const { host, guests } = await makeRoom(3);
@@ -132,7 +146,7 @@ describe("게임 진행", () => {
     await until(() => guests.every((g) => g.s.getSnapshot().status === "reconnecting"));
     const host2 = new HostSession(new TabTransport(), { name: "", saved });
     open.push(host2);
-    await host2.open();
+    await host2.reopen(5, 50);
     expect(room(host2).paused).toBe(true);
     await until(() => !room(host2).paused && guests.every((g) => g.s.getSnapshot().status === "joined"));
     all[0] = host2;
@@ -150,6 +164,7 @@ describe("게임 진행", () => {
     g.post({ t: "cmd", stage: "place:", command: { type: "call", call: true } });
     g.post(null);
     g.post({ t: "cmd" });
+    for (const command of [{ type: "event" }, { type: "place", board: null }, { type: "toString" }, 7]) g.post({ t: "cmd", stage: room(host).stage, command });
     await new Promise((r) => setTimeout(r, 50));
     expect(JSON.stringify(game(host))).toBe(before);
   });

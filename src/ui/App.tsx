@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { MAX_PLAYERS, MIN_PLAYERS, type Mode } from "../engine/types";
 import { HostSession } from "../session/host";
 import { MAX_NAME, type RoomView, type Session } from "../session/protocol";
-import { hostRoom, joinRoom } from "../session/start";
+import { hostRoom, joinRoom, lastRoom } from "../session/start";
 import { Art } from "./art";
 import { Game } from "./Game";
 import { Pager } from "./parts";
@@ -24,6 +24,7 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
   const [error, setError] = useState(message);
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState(false);
+  const [last] = useState(lastRoom);
 
   const needName = () => {
     if (name.trim()) return false;
@@ -36,7 +37,7 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
     try {
       onSession(await hostRoom(name));
     } catch {
-      setError("방을 만들지 못했어요. 다시 시도해 주세요.");
+      setError("방을 만들지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
       setBusy(false);
     }
   };
@@ -69,7 +70,8 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
           onChange={(e) => { setName(e.target.value); setError(null); }} />
       </label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={busy} onClick={host}>방 만들기</button>
+      {last && <button className="secondary" disabled={busy} onClick={() => onSession(last.back())}>하던 방({last.code})으로 돌아가기</button>}
+      <button className="primary" disabled={busy} onClick={host}>{busy ? "방을 만드는 중…" : "방 만들기"}</button>
       <button className="secondary" disabled={busy} onClick={() => { if (!needName()) { setError(null); setCode(""); } }}>코드로 들어가기</button>
       <button className="link" onClick={() => setRules(true)}>놀이 방법</button>
       {rules && <Rules onClose={() => setRules(false)} />}
@@ -93,10 +95,29 @@ function Room({ session, onClosed }: { session: Session; onClosed: (text: string
     return () => clearTimeout(t);
   }, [notice]);
 
+  // 게임 중에 화면이 꺼지면 연결이 끊기므로 켜 둔다. 지원하지 않는 브라우저에서는 넘어간다.
+  const playing = !!room?.game;
+  useEffect(() => {
+    if (!playing || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let over = false;
+    const keep = () => {
+      if (document.hidden) return;
+      navigator.wakeLock.request("screen").then((l) => (over ? void l.release() : (lock = l)), () => {});
+    };
+    keep();
+    document.addEventListener("visibilitychange", keep);
+    return () => {
+      over = true;
+      document.removeEventListener("visibilitychange", keep);
+      void lock?.release();
+    };
+  }, [playing]);
+
   if (!room)
     return (
       <main className="page home">
-        <Pager label="호출 중">{status === "reconnecting" ? "방장을 기다리는 중…" : "방을 찾는 중…"}</Pager>
+        <Pager label="호출 중">{session.isHost ? "방을 다시 여는 중…" : status === "reconnecting" ? "방장을 기다리는 중…" : "방을 찾는 중…"}</Pager>
         <button className="secondary" onClick={() => session.leave()}>그만두기</button>
       </main>
     );

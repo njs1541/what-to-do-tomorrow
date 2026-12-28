@@ -69,7 +69,20 @@ export class HostSession implements Session {
         if (!(e instanceof CodeTakenError) || wanted || i >= 5) throw e;
       }
     }
+    if (this.snapshot.status === "closed") return this.transport.close();
     this.update();
+  }
+
+  /** 새로고침한 방장이 같은 코드로 방을 다시 연다. 이전 연결이 정리될 때까지 잠시 걸릴 수 있다. */
+  async reopen(tries = 30, waitMs = 2000) {
+    for (let i = 0; i < tries && this.snapshot.status === "connecting"; i++) {
+      try {
+        return await this.open();
+      } catch {
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
+    if (this.snapshot.status === "connecting") this.close("방을 다시 열지 못했어요. 새 방을 만들어 주세요.");
   }
 
   subscribe = (cb: () => void) => {
@@ -111,12 +124,16 @@ export class HostSession implements Session {
   }
 
   leave() {
+    this.close(null);
+  }
+
+  private close(text: string | null) {
     for (const m of this.members) if (m.peer) this.post(m.peer, { t: "closed", reason: "ended" });
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.options.save?.(null);
     this.transport.close();
-    this.snapshot = { ...this.snapshot, status: "closed" };
+    this.snapshot = { ...this.snapshot, status: "closed", closedText: text };
     this.listeners.forEach((cb) => cb());
   }
 
@@ -136,7 +153,7 @@ export class HostSession implements Session {
     if (back) {
       const old = back.peer;
       back.peer = peer;
-      if (old) this.transport.disconnect(old);
+      if (old) this.refuse(old, "replaced");
       this.epoch++;
       this.post(peer, { t: "welcome", token: back.token });
       return this.update();
@@ -167,7 +184,13 @@ export class HostSession implements Session {
     // 늦게 도착한 지난 단계의 행동은 조용히 버린다.
     if (!this.game || stage !== stageOf(this.game)) return;
     if (this.paused) return fail("모두 다시 접속하면 이어서 할 수 있어요.");
-    const r = applyCommand(this.game, id, command);
+    let r;
+    try {
+      r = applyCommand(this.game, id, command);
+    } catch {
+      // 인터넷에서 온 잘못된 형식의 행동이 진행을 멈추지 않게 한다.
+      return fail("알 수 없는 행동이에요.");
+    }
     if (!r.ok) return fail(r.error);
     this.game = r.state;
     this.update();
