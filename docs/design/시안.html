@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 내일 뭐할까 디자인 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ececea;color:#1c1c1c;font-family:"Malgun Gothic",sans-serif;line-height:1.5;word-break:keep-all}
+h1,h2,h3,p{margin:0}.top,section{max-width:1160px;margin:auto;padding:28px 20px}.top p,.about p{max-width:66ch}
+.about{margin-bottom:18px}.about h2{font-size:1.5rem}section+section{border-top:1px solid #bbb}
+.row{display:flex;gap:22px;flex-wrap:wrap}figure{margin:0}figcaption{font-size:.85rem;margin-top:8px;color:#555;text-align:center}
+.ph{width:340px;max-width:100%;height:660px;border-radius:26px;overflow:hidden;border:7px solid #1a1a1a;position:relative;display:flex;flex-direction:column}
+.ph>*{flex:none}.grow{flex:1!important;min-height:0}.art{display:grid;place-items:center;text-align:center;font-size:3.4rem;line-height:1.1}
+.art small{font-size:.72rem;font-family:"Malgun Gothic",sans-serif;font-weight:400;background:#fff;color:#222;padding:2px 8px;border-radius:4px}.btn{display:block;text-align:center}
+.sticks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+
+/* A 문방구 뽑기판 */
+.a{background:#ffd43a;color:#1d1a16;font-family:"Do Hyeon";padding:18px;gap:12px}
+.a h3{font:400 3.3rem/.98 "Black Han Sans";color:#e0301e;text-shadow:3px 3px 0 #1d1a16;letter-spacing:-.02em}
+.a .art{background:#fff;border:3px solid #1d1a16}.a .btn{font-size:1.4rem;padding:12px;border:3px solid #1d1a16;background:#fff}
+.a .btn.m{background:#1553b5;color:#fff}.a .band{margin:-18px -18px 0;background:#e0301e;color:#fff;padding:9px 18px;font-size:1.15rem;display:flex;justify-content:space-between}
+.a .st{border:2px solid #1d1a16;background:#fff;text-align:center;font-size:.95rem}.a .st b{display:block;color:#fff;font-weight:400;padding:2px}
+.a .big{border:4px solid #1d1a16;background:#fff;text-align:center}.a .big b{display:block;background:#e0301e;color:#fff;font:400 2rem/1.5 "Black Han Sans"}.a .big i{font-style:normal;font-size:1.7rem;display:block;padding:6px}
+.a .shout{background:#e0301e;color:#fff;border:4px solid #1d1a16;font:400 3.1rem/1 "Black Han Sans";padding:26px 0;text-align:center;box-shadow:6px 6px 0 #1d1a16}
+
+/* B PC통신 */
+.b{background:#0b1fa8;color:#fff;font-family:Galmuri11,monospace;padding:14px;gap:10px;font-size:15px;image-rendering:pixelated}
+.b .t{background:#d8d8d8;color:#0b1fa8;padding:3px 8px;display:flex;justify-content:space-between;font-weight:700}
+.b h3{font:700 33px/1.25 Galmuri11;color:#ffef5a}.b .c{color:#7ff3ff}.b .y{color:#ffef5a}.b pre{margin:0;font:inherit;line-height:1.55;white-space:pre-wrap}
+.b .win{border:3px double #fff;padding:12px}.b .art{border:3px double #fff;background:#06125f}.b .sel{background:#fff;color:#0b1fa8;padding:2px 6px}
+.b .cmd{border-top:1px solid #fff;padding-top:9px}.b .cur{display:inline-block;width:9px;height:16px;background:#fff;vertical-align:-3px}
+.b .shout{background:#ffef5a;color:#0b1fa8;font:700 36px/1 Galmuri11;text-align:center;padding:26px 0}.b .alt{border:1px solid #fff;padding:10px;text-align:center}
+
+/* C 순정만화 */
+.c1{background:#fff;color:#2b2140;font-family:"Gowun Dodum";gap:0}
+.c1 .tone{background:radial-gradient(#e58fb4 22%,transparent 24%) 0 0/9px 9px,#fde6ef}
+.c1 h3{font:400 3.2rem/1.05 "Song Myung";color:#7a2b63}.c1 .art{border-bottom:3px solid #2b2140}
+.c1 .in{padding:16px 18px;display:grid;gap:10px;align-content:center}.c1 .btn{border:2px solid #2b2140;border-radius:99px;padding:11px;font-weight:700;background:#fff}.c1 .btn.m{background:#7a2b63;color:#fff}
+.c1 .panel{border:3px solid #2b2140;margin:10px 12px 0;position:relative;overflow:hidden}
+.c1 .say{background:#fff;border:2px solid #2b2140;border-radius:50%;padding:14px 22px;text-align:center;font-family:"Song Myung";font-size:1.25rem}
+.c1 .st{border:2px solid #2b2140;border-radius:7px;text-align:center;font-size:.86rem;background:#fff;padding:5px 0}
+.c1 .rays{background:repeating-conic-gradient(from 0deg at 50% 50%,#7a2b63 0 3deg,#fff 3deg 11deg);display:grid;place-items:center}
+.c1 .burst{background:#fff;clip-path:polygon(50% 0,58% 15%,74% 4%,75% 21%,95% 18%,87% 35%,100% 47%,87% 60%,96% 80%,76% 78%,72% 97%,57% 84%,45% 100%,38% 84%,20% 95%,22% 77%,3% 78%,13% 60%,0 48%,14% 36%,5% 17%,25% 22%,29% 4%,42% 15%);width:270px;height:180px;display:grid;place-items:center;font:400 2.8rem "Song Myung";color:#b01e5b}
+
+/* D 골목 그림책 */
+.d{background:#dfe8dc;color:#23392f;font-family:"Gowun Batang";gap:0}
+.d .scene{background:linear-gradient(#f4c79a 0 30%,#e39b78 30% 46%,#5f7f6b 46% 72%,#8b6b52 72%);color:#fff}
+.d .scene.s2{background:linear-gradient(#a9cbd0 0 42%,#d9b382 42% 78%,#7b5d45 78%)}
+.d h3{font-size:2.6rem;line-height:1.2;letter-spacing:-.05em}.d .in{padding:18px;display:grid;gap:10px;align-content:center}
+.d .btn{border-radius:12px;padding:12px;font-weight:700;background:#fff;color:#23392f}.d .btn.m{background:#23573f;color:#fff}
+.d .st{background:#fff;border-radius:8px;overflow:hidden;text-align:center;font-size:.8rem;padding-bottom:4px}.d .st span{display:block;font-size:1.5rem;background:#e9c79d}
+.d .sign{background:#23573f;color:#fff;padding:9px 18px;display:flex;justify-content:space-between}
+.d .shout{background:#c4472b;color:#fff;font-size:2.5rem;font-weight:700;text-align:center;border-radius:18px;padding:22px 0}
+</style></head><body>
+<div class="top"><h1>디자인 시안 4가지</h1><p>같은 게임의 첫 화면, 스틱 뽑기, "통했다!" 화면입니다. 이모지로 표시한 그림 자리에는 나노바나나로 만든 그림이 들어갑니다. 글꼴을 불러오려면 인터넷이 필요합니다.</p></div>
+
+<section><div class="about"><h2>A. 문방구 뽑기 상자</h2><p>학교 앞 문방구의 뽑기 상자와 딱지. 노랑, 빨강, 파랑의 거친 인쇄 느낌입니다. 새로 넣은 "상자에서 뽑기"가 게임의 얼굴이 됩니다.</p></div><div class="row">
+<figure><div class="ph a"><h3>우리<br>내일<br>뭐할까</h3><div class="art grow">🏪<small>그림: 문방구 앞 뽑기 상자</small></div><span class="btn m">방 만들기</span><span class="btn">코드로 들어가기</span></div><figcaption>첫 화면</figcaption></figure>
+<figure><div class="ph a"><div class="band"><span>하나씩 뽑으세요!</span><span>3/8</span></div><div class="big"><b>떡볶이집</b><i>🎵 놀기</i></div><div class="art grow">📦<small>그림: 구멍 뚫린 골판지 뽑기 상자</small></div><div class="sticks"><div class="st"><b style="background:#1553b5">문방구</b>만나기</div><div class="st"><b style="background:#1f7a43">전철역</b>기다리기</div><div class="st"><b style="background:#e0301e">떡볶이집</b>놀기</div></div><span class="btn m">하나 더 뽑기</span></div><figcaption>스틱 뽑기</figcaption></figure>
+<figure><div class="ph a"><div class="band"><span>13시 · 민지 공개</span><span>7초</span></div><div class="big"><div class="art" style="border:0;height:190px">🍞<small>그림: 제과점</small></div><b>제과점</b><i>🤝 만나기</i></div><div class="grow"></div><div class="shout">통했다!</div><span class="btn">안 통했어</span></div><figcaption>통했다!</figcaption></figure></div></section>
+
+<section><div class="about"><h2>B. PC통신</h2><p>파란 화면에 접속하던 시절. 방 코드로 들어가는 과정이 그대로 "접속"이 됩니다. 그림 의존도가 가장 낮고, 그림은 도트로 넣습니다.</p></div><div class="row">
+<figure><div class="ph b"><div class="t"><span>내일통신</span><span>접속 01410</span></div><h3>우리 내일<br>뭐할까</h3><div class="art grow">📟<small>도트 그림: 삐삐와 모뎀</small></div><pre class="win"><span class="sel">1. 방 만들기</span>
+2. 코드로 들어가기
+3. 놀이 방법</pre><div class="cmd">선택 &gt; 1<span class="cur"></span></div></div><figcaption>첫 화면</figcaption></figure>
+<figure><div class="ph b"><div class="t"><span>약속 상자</span><span>3/8</span></div><div class="art" style="height:170px">💾<small>도트 그림: 약속 상자</small></div><div class="win"><span class="y">받았습니다!</span><br><b style="font-size:22px">떡볶이집 / 놀기</b></div><pre class="grow"><span class="c">[1]</span> 문방구     만나기
+<span class="c">[2]</span> 전철역     기다리기
+<span class="c">[3]</span> 떡볶이집   놀기
+<span class="c">[4]</span> ........
+<span class="c">[5]</span> ........</pre><div class="shout" style="font-size:24px;padding:16px 0">하나 더 뽑기</div></div><figcaption>스틱 뽑기</figcaption></figure>
+<figure><div class="ph b"><div class="t"><span>13시 대화방</span><span>남은 시간 07</span></div><pre><span class="c">민지</span> 님이 일정을 공개했습니다.</pre><div class="art" style="height:170px">🍞<small>도트 그림: 제과점</small></div><div class="win" style="text-align:center"><b style="font-size:26px" class="y">제과점</b><br><b style="font-size:20px">만나기</b></div><div class="grow"></div><div class="shout">통했다!</div><div class="alt">안 통했어</div></div><figcaption>통했다!</figcaption></figure></div></section>
+
+<section><div class="about"><h2>C. 순정만화 잡지</h2><p>스크린톤, 말풍선, 반짝이는 눈. 약속을 기다리는 설렘을 만화 칸으로 보여주고, "통했다!"가 효과음처럼 터집니다.</p></div><div class="row">
+<figure><div class="ph c1"><div class="art tone grow">💞<small>그림: 공중전화 앞의 두 친구</small></div><div class="in"><h3>우리 내일<br>뭐할까</h3><span class="btn m">방 만들기</span><span class="btn">코드로 들어가기</span></div></div><figcaption>첫 화면</figcaption></figure>
+<figure><div class="ph c1"><div class="panel tone" style="height:230px;display:grid;place-items:center"><div class="say">떡볶이집에서…<br>놀기?!</div></div><div class="panel art" style="height:180px">🎁<small>그림: 리본 달린 약속 상자</small></div><div class="in grow"><div class="sticks"><div class="st">문방구<br><b>만나기</b></div><div class="st">전철역<br><b>기다리기</b></div><div class="st">떡볶이집<br><b>놀기</b></div></div><span class="btn m">두근두근, 하나 더 (3/8)</span></div></div><figcaption>스틱 뽑기</figcaption></figure>
+<figure><div class="ph c1"><div class="panel art tone" style="height:210px">🍞<small>그림: 제과점 창가</small></div><div class="panel" style="padding:10px 16px;text-align:center"><small>13시, 민지의 약속</small><br><b style="font-size:1.5rem">제과점에서 만나기</b></div><div class="panel rays grow"><div class="burst">통했다!</div></div><div class="in"><span class="btn">안 통했어… (7초)</span></div></div><figcaption>통했다!</figcaption></figure></div></section>
+
+<section><div class="about"><h2>D. 노을 지는 골목</h2><p>90년대 동네를 그린 따뜻한 그림책. 장소마다 큰 풍경이 나와 추억을 가장 직접 건드립니다. 완성도가 그림에 가장 많이 달려 있습니다.</p></div><div class="row">
+<figure><div class="ph d"><div class="art scene grow">🏘️<small>그림: 노을 지는 동네 골목</small></div><div class="in"><h3>우리 내일<br>뭐할까</h3><span class="btn m">방 만들기</span><span class="btn">코드로 들어가기</span></div></div><figcaption>첫 화면</figcaption></figure>
+<figure><div class="ph d"><div class="sign"><span>약속 상자</span><span>3 / 8</span></div><div class="art scene s2 grow">📦<small>그림: 평상 위 나무 상자</small></div><div class="in"><p style="text-align:center;font-size:1.35rem;font-weight:700">떡볶이집에서 놀기</p><div class="sticks"><div class="st"><span>✏️</span>문방구<br>만나기</div><div class="st"><span>🚇</span>전철역<br>기다리기</div><div class="st"><span>🍢</span>떡볶이집<br>놀기</div></div><span class="btn m">하나 더 꺼내기</span></div></div><figcaption>스틱 뽑기</figcaption></figure>
+<figure><div class="ph d"><div class="sign"><span>13시, 민지의 약속</span><span>7초</span></div><div class="art scene s2 grow">🍞<small>그림: 제과점 앞 풍경</small></div><div class="in"><p style="text-align:center;font-size:1.6rem;font-weight:700">제과점에서 만나기</p><div class="shout">통했다!</div><span class="btn">안 통했어</span></div></div><figcaption>통했다!</figcaption></figure></div></section>
+</body></html>
