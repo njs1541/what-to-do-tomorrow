@@ -47,8 +47,7 @@ describe("구성품", () => {
     expect(Object.values(CARDS).reduce((n, c) => n + c.count, 0)).toBe(20);
   });
   it("일치 점수", () => {
-    expect([exact, place, action, none].map((x) => matchPoints(base, x))).toEqual([3, 2, 1, 0]);
-    expect([exact, place, action, none].map((x) => matchPoints(base, x, true))).toEqual([1, 0, 1, 0]);
+    expect([exact, place, action, none].map((x) => matchPoints(base, x))).toEqual([3, 2, 0, 0]);
   });
 });
 
@@ -75,12 +74,18 @@ describe("점수 이유", () => {
   it("일치한 상대와 내용, 놓친 것과 착각한 것을 알려 준다", () => {
     const s = calls(setup([base, exact, none, place]), { b: true, c: true, d: false });
     expect(why(s, "a")).toEqual([
-      { kind: "match", with: "b", place: true, action: true, points: 3 },
-      { kind: "missed", with: "d", place: true, action: false, points: 0 },
+      { kind: "match", with: "b", action: true, points: 3 },
+      { kind: "missed", with: "d", action: false, points: 0 },
     ]);
-    expect(why(s, "b")).toEqual([{ kind: "match", with: "a", place: true, action: true, points: 3 }]);
+    expect(why(s, "b")).toEqual([{ kind: "match", with: "a", action: true, points: 3 }]);
     expect(why(s, "c")).toEqual([{ kind: "wrong", points: -1 }]);
-    expect(why(s, "d")).toEqual([{ kind: "missed", with: "a", place: true, action: false, points: 0 }]);
+    expect(why(s, "d")).toEqual([{ kind: "missed", with: "a", action: false, points: 0 }]);
+  });
+  it("행동만 같으면 득점이 없고, 누르면 감점된다", () => {
+    const s = calls(setup([base, action, action]), { b: true, c: false });
+    expect(deltas(s)).toEqual([0, -1, 0]);
+    expect(why(s, "b")).toEqual([{ kind: "apart", with: "a", points: 0 }, { kind: "wrong", points: -1 }]);
+    expect(why(s, "c")).toEqual([{ kind: "apart", with: "a", points: 0 }, { kind: "none", points: 0 }]);
   });
   it("0점에서는 감점되지 않은 이유가 붙는다", () => {
     const s = setup([base, none, none]);
@@ -91,10 +96,9 @@ describe("점수 이유", () => {
     expect(why(calls(use(setup([base, exact, none], [null, "love"]), "b"), { b: true, c: false }), "b")[1]).toEqual({ kind: "card", card: "love", points: 3 });
     expect(why(calls(use(setup([base, none, none], [null, "coin"]), "b"), { b: true, c: false }), "b")).toEqual([{ kind: "card", card: "coin", points: 1 }]);
     expect(why(calls(use(setup([base, none, S("문방구", "만나기")], [null, "anyone"]), "b"), { b: true, c: false }), "b"))
-      .toEqual([{ kind: "match", with: "c", place: true, action: true, points: 3 }]);
+      .toEqual([{ kind: "match", with: "c", action: true, points: 3 }]);
     expect(why(use(setup([base, exact, none], [null, null, "teacher"]), "c"), "b")).toEqual([{ kind: "blocked", card: "teacher", points: 0 }]);
-    expect(why(calls(use(setup([base, place, none], [null, null, "rain"]), "c"), { b: true, c: false }), "b"))
-      .toEqual([{ kind: "rain", with: "a", points: 0 }, { kind: "wrong", points: -1 }]);
+    expect(why(use(setup([base, exact, none], [null, null, "rain"]), "c"), "a")).toEqual([{ kind: "blocked", card: "rain", points: 0 }]);
   });
 });
 
@@ -117,16 +121,14 @@ describe("이벤트 카드", () => {
   });
   it("우리 동네 명물: 장소가 맞아야 +1, 선도 한 번만", () => {
     expect(deltas(calls(use(setup([base, place, none], [null, "famous"]), "b"), { b: true, c: false }))).toEqual([2, 3, 0]);
-    expect(deltas(calls(use(setup([base, action, none], [null, "famous"]), "b"), { b: true, c: false }))).toEqual([1, 1, 0]);
+    expect(deltas(calls(use(setup([base, action, none], [null, "famous"]), "b"), { b: true, c: false }))).toEqual([0, -1, 0]);
     expect(deltas(calls(use(setup([base, place, place], ["famous"]), "a"), { b: true, c: true }))).toEqual([5, 2, 2]);
   });
-  it("소나기: 장소 일치 무효", () => {
-    expect(deltas(calls(use(setup([base, exact, place, action], ["rain"]), "a"), { b: true, c: true, d: true }))).toEqual([2, 1, -1, 1]);
-  });
-  it("소나기 때 명물은 효과가 없다", () => {
-    let s = setup([base, exact, none], ["rain", "famous"]);
-    s = use(use(s, "a"), "b");
-    expect(deltas(calls(s, { b: true, c: false }))).toEqual([1, 1, 0]);
+  it("소나기: 선도, 점수 카드를 쓴 사람도 득점하지 못하고 누르는 단계를 건너뛴다", () => {
+    let s = setup([base, exact, place, none], ["rain", "love", "famous", "coin"]);
+    for (const id of ["a", "b", "c", "d"]) s = use(s, id);
+    expect(s.phase).toBe("reveal");
+    expect(deltas(s)).toEqual([0, 0, 0, 0]);
   });
   it("학생주임: 선만 자동 판정으로 득점", () => {
     const s = use(setup([base, exact, place], [null, "teacher"]), "b");

@@ -1,7 +1,7 @@
 import { CARDS } from "../engine/cards";
 import type { PlayerId, Reason, RoundEntry } from "../engine/types";
 
-const what = (r: { place: boolean; action: boolean }) => (r.place && r.action ? "장소와 행동이 모두" : r.place ? "장소가" : "행동이");
+const what = (r: { action: boolean }) => (r.action ? "장소와 행동이 모두" : "장소가");
 const cardName = (type: keyof typeof CARDS) => `'${CARDS[type].name}' 카드`;
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
@@ -18,10 +18,11 @@ function reasonText(r: Reason, entry: RoundEntry, leader: PlayerId, who: (id: Pl
       return isLeader ? "아무와도 맞지 않았어요" : "장소도 행동도 달라요";
     case "blocked":
       return r.card === "teacher" ? `${cardName(r.card)}: 이번 시간은 선만 득점해요`
+        : r.card === "rain" ? `${cardName(r.card)}: 이번 시간은 아무도 득점할 수 없어요`
         : r.card === "patience" ? `${cardName(r.card)}: 이번 시간 득점을 포기했어요`
         : `${cardName(r.card)}: 이번 시간은 득점할 수 없어요`;
-    case "rain":
-      return `${cardName("rain")}: ${who(r.with)} 장소가 같지만 무효예요`;
+    case "apart":
+      return `${who(r.with)} 행동은 같지만 장소가 달라요`;
     case "card":
       return r.card === "love" ? `${cardName(r.card)}: 득점이 2배`
         : r.card === "coin" ? `${cardName(r.card)}: 일치하지 않아도 1점`
@@ -35,7 +36,7 @@ function reasonText(r: Reason, entry: RoundEntry, leader: PlayerId, who: (id: Pl
 /** 이번 시간의 점수가 왜 그렇게 나왔는지 한 줄씩 보여 준다. */
 export function Reasons({ entry, leader, me, nameOf }: { entry: RoundEntry; leader: PlayerId; me: PlayerId; nameOf: (id: PlayerId) => string }) {
   const who = (id: PlayerId) => (id === me ? "나와" : id === leader ? `선(${nameOf(id)})과` : `${nameOf(id)} 님과`);
-  // 소나기로 무효가 된 설명이 있으면 "다르다"는 말은 빼야 앞뒤가 맞는다.
+  // 행동만 같다는 설명이 있으면 "다르다"는 말은 빼야 앞뒤가 맞는다.
   const list = entry.reasons.filter((r) => r.kind !== "none" || entry.reasons.length === 1);
   return (
     <ul className="why">

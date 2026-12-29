@@ -68,6 +68,7 @@ const usedNow = (s: GameState, id: PlayerId, type: string) => s.active.some((c) 
 
 /** 이번 시간에 득점하지 못하게 만든 카드. 없으면 null */
 function blockingCard(s: GameState, id: PlayerId): CardType | null {
+  if (s.active.some((c) => c.type === "rain")) return "rain";
   if (findPlayer(s, id).blockedHour === s.hour) return "comehere";
   if (usedNow(s, id, "patience")) return "patience";
   return s.active.some((c) => c.type === "teacher") && leaderOf(s) !== id ? "teacher" : null;
@@ -127,11 +128,10 @@ export function cardProblem(s: GameState, id: PlayerId): string | null {
   }
 }
 
-export function matchPoints(a: Stick, b: Stick, rain = false): number {
-  const place = !rain && a.place === b.place;
-  const action = a.action === b.action;
-  if (place && action) return 3;
-  return place ? 2 : action ? 1 : 0;
+/** 장소가 달라 만나지 못했으면 행동이 같아도 0점이다. */
+export function matchPoints(a: Stick, b: Stick): number {
+  if (a.place !== b.place) return 0;
+  return a.action === b.action ? 3 : 2;
 }
 
 function assignLeaders(s: GameState) {
@@ -193,12 +193,9 @@ function resolveEvents(s: GameState) {
 function scoreHour(s: GameState) {
   const hour = s.hour!;
   const leader = findPlayer(s, leaderOf(s)!);
-  const rain = s.active.some((c) => c.type === "rain");
   const stickOf = (p: PlayerState) => p.board[hour]!;
   const gains = new Map<PlayerId, { result: CallResult; match: number; gain: number; placeHit: boolean; reasons: Reason[] }>();
-  const same = (a: PlayerState, b: PlayerState) => ({
-    place: !rain && stickOf(a).place === stickOf(b).place, action: stickOf(a).action === stickOf(b).action,
-  });
+  const same = (a: PlayerState, b: PlayerState) => ({ action: stickOf(a).action === stickOf(b).action });
   const leaderReasons: Reason[] = [];
   let leaderGain = 0;
   let leaderPlaceHit = false;
@@ -206,15 +203,13 @@ function scoreHour(s: GameState) {
 
   for (const p of s.players) {
     if (p === leader) continue;
-    const match = matchPoints(stickOf(leader), stickOf(p), rain);
+    const match = matchPoints(stickOf(leader), stickOf(p));
     if (match > 0) leaderMatched = true;
     const creditLeader = () => {
       leaderGain += match;
       if (match >= 2) leaderPlaceHit = true;
       if (match > 0) leaderReasons.push({ kind: "match", with: p.id, ...same(leader, p), points: match });
     };
-    const washed: Reason[] = rain && stickOf(leader).place === stickOf(p).place ? [{ kind: "rain", with: leader.id, points: 0 }] : [];
-    if (washed.length) leaderReasons.push({ kind: "rain", with: p.id, points: 0 });
     if (isBlocked(s, p.id)) {
       // 누를 이유가 없는 사람 때문에 선이 손해 보지 않도록 자동 판정한다.
       creditLeader();
@@ -225,21 +220,22 @@ function scoreHour(s: GameState) {
     let partner = leader;
     if (usedNow(s, p.id, "anyone"))
       for (const o of s.players) {
-        const points = o === p ? 0 : matchPoints(stickOf(o), stickOf(p), rain);
+        const points = o === p ? 0 : matchPoints(stickOf(o), stickOf(p));
         if (points > best) [best, partner] = [points, o];
       }
     const r = s.responses[p.id];
     const called = r?.kind === "call" && r.call;
     if (called && best > 0) {
       creditLeader();
-      const reasons: Reason[] = [...washed, { kind: "match", with: partner.id, ...same(partner, p), points: best }];
+      const reasons: Reason[] = [{ kind: "match", with: partner.id, ...same(partner, p), points: best }];
       gains.set(p.id, { result: "hit", match, gain: best, placeHit: best >= 2, reasons });
     } else {
       const reason: Reason = called ? { kind: "wrong", points: -1 }
         : best > 0 ? { kind: "missed", with: partner.id, ...same(partner, p), points: 0 }
         : { kind: "none", points: 0 };
+      const apart: Reason[] = best === 0 && same(leader, p).action ? [{ kind: "apart", with: leader.id, points: 0 }] : [];
       if (!called && match > 0) leaderReasons.push({ kind: "missed", with: p.id, ...same(leader, p), points: 0 });
-      gains.set(p.id, { result: called ? "wrong" : best > 0 ? "missed" : "pass", match, gain: called ? -1 : 0, placeHit: false, reasons: [...washed, reason] });
+      gains.set(p.id, { result: called ? "wrong" : best > 0 ? "missed" : "pass", match, gain: called ? -1 : 0, placeHit: false, reasons: [...apart, reason] });
     }
   }
   const leaderBlock = blockingCard(s, leader.id);
@@ -264,7 +260,7 @@ function scoreHour(s: GameState) {
       if (usedNow(s, p.id, "coin") && !matched) {
         // 잘못 눌러 생긴 감점도 이 카드의 1점으로 바뀐다.
         gain = 0;
-        reasons = reasons.filter((r) => r.kind === "rain");
+        reasons = [];
         bonus("coin", 1);
       }
       if (usedNow(s, p.id, "famous") && g.placeHit) bonus("famous", 1);

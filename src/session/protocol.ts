@@ -1,7 +1,7 @@
 import type { Command, GameState, Hour, Mode, Phase, PlayerId } from "../engine/types";
 import type { PlayerView } from "../engine/view";
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const EVENT_SECONDS = 20;
 /** 노말은 내 스틱을 열어 볼 시간이 필요해 더 길다. */
 export const CALL_SECONDS: Record<Mode, number> = { normal: 10, hard: 5 };

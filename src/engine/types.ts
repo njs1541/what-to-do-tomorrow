@@ -70,15 +70,15 @@ export type CallResult = "hit" | "wrong" | "missed" | "pass" | "blocked" | "lead
 
 /** 점수가 그렇게 나온 이유. 한 사람의 points를 모두 더하면 이번 시간의 점수 변화와 같다. */
 export type Reason =
-  /** 일치해서 득점. 선에게는 성공한 사람마다 하나씩 생긴다. */
-  | { kind: "match"; with: PlayerId; place: boolean; action: boolean; points: number }
+  /** 장소가 맞아 득점. action은 행동까지 같은지. 선에게는 성공한 사람마다 하나씩 생긴다. */
+  | { kind: "match"; with: PlayerId; action: boolean; points: number }
   /** 일치했지만 누르지 않았다. 선에게는 누르지 않은 상대가 with로 들어간다. */
-  | { kind: "missed"; with: PlayerId; place: boolean; action: boolean; points: 0 }
+  | { kind: "missed"; with: PlayerId; action: boolean; points: 0 }
   | { kind: "wrong"; points: -1 }
   | { kind: "none"; points: 0 }
   | { kind: "blocked"; card: CardType; points: 0 }
-  /** 소나기 때문에 with와의 장소 일치가 무효가 됐다. */
-  | { kind: "rain"; with: PlayerId; points: 0 }
+  /** with와 행동은 같지만 장소가 달라 득점하지 못했다. */
+  | { kind: "apart"; with: PlayerId; points: 0 }
   | { kind: "card"; card: CardType; points: number }
   /** 총점이 0점이라 감점되지 않았다. */
   | { kind: "floor"; points: number };

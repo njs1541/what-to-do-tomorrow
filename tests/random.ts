@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { applyCommand, applyTimeout, cardProblem, createGame, peekTargets, waitingFor } from "../src/engine/game";
-import { HOURS, type Command, type GameState } from "../src/engine/types";
+import { HOURS, type Command, type GameState, type RoundResult, type Stick } from "../src/engine/types";
 import { viewFor } from "../src/engine/view";
 
 const people = (n: number) => ["a", "b", "c", "d"].slice(0, n).map((id) => ({ id, name: id }));
@@ -31,6 +31,39 @@ function checkSecrets(s: GameState) {
     for (const id of seen) check(allowed.has(id), () => `${me.id}에게 스틱 ${id} 노출 (${s.phase})`);
     for (const key of ["bag", "eventDeck", "responses", "board"]) check(!(key in v), () => `${key} 노출`);
   }
+}
+
+/** 엔진과 따로, 규칙표만 보고 다시 계산한 점수 변화. 누른 사람은 결과(hit, wrong)로 안다. */
+function expectedDeltas(h: RoundResult, prev: RoundResult | undefined, before: number[]): number[] {
+  const used = (type: string, id: string, r = h) => !!r?.cards.some((c) => c.type === type && c.playerId === id);
+  const any = (type: string) => h.cards.some((c) => c.type === type);
+  const afternoon = prev && prev.hour >= 13 ? prev : undefined;
+  const barred = (id: string) => any("rain") || (any("teacher") && id !== h.leader) || used("patience", id)
+    || !!afternoon?.cards.some((c) => c.type === "comehere" && c.target === id);
+  const points = (a: Stick, b: Stick) => {
+    if (a.place !== b.place) return 0;
+    return a.action === b.action ? 3 : 2;
+  };
+  const lead = h.entries.find((e) => e.playerId === h.leader)!;
+  return h.entries.map((e, i) => {
+    const others = h.entries.filter((x) => x !== e);
+    if (barred(e.playerId)) return 0;
+    const isLead = e === lead;
+    const called = e.result === "hit" || e.result === "wrong";
+    const withLeader = isLead ? 0 : points(e.stick, lead.stick);
+    const best = used("anyone", e.playerId) ? Math.max(...others.map((x) => points(e.stick, x.stick))) : withLeader;
+    const won = isLead
+      ? others.filter((x) => barred(x.playerId) || x.result === "hit").map((x) => points(e.stick, x.stick))
+      : called && best > 0 ? [best] : [];
+    let gain = won.reduce((a, b) => a + b, 0);
+    if (!isLead && called && best === 0) gain = -1;
+    const matched = isLead ? others.some((x) => points(e.stick, x.stick) > 0) : withLeader > 0;
+    if (used("coin", e.playerId) && !matched) gain = 1;
+    if (used("famous", e.playerId) && won.some((x) => x >= 2)) gain += 1;
+    if (used("love", e.playerId) && gain > 0) gain *= 2;
+    if (afternoon && used("patience", e.playerId, afternoon) && gain > 0) gain += 2;
+    return Math.max(-before[i], gain);
+  });
 }
 
 export function playRandomGames(n: number) {
@@ -65,12 +98,19 @@ export function playRandomGames(n: number) {
         check(ids.length === 40 && new Set(ids).size === 40, () => `seed ${seed}: 스틱 분실 또는 중복`);
       }
       expect(s.history.map((h) => h.hour)).toEqual([...HOURS]);
-      for (const h of s.history)
+      const totals = s.players.map(() => 0);
+      s.history.forEach((h, i) => {
+        const want = expectedDeltas(h, s.history[i - 1], totals);
+        h.entries.forEach((e, j) => {
+          totals[j] += want[j];
+          check(e.delta === want[j] && e.total === totals[j], () => `seed ${seed} ${h.hour}시 점수가 규칙표(${want[j]})와 다름: ${JSON.stringify(h)}`);
+        });
         for (const e of h.entries) {
           const why = () => `seed ${seed} ${h.hour}시 ${e.playerId}: ${JSON.stringify(e)}`;
           check(e.reasons.length > 0, why);
           check(e.reasons.reduce((sum, r) => sum + r.points, 0) === e.delta, why);
         }
+      });
       const leads = s.players.map((p) => Object.values(s.leaders).filter((x) => x === p.id).length).sort();
       expect(leads).toEqual(n === 4 ? [2, 2, 2, 2] : [2, 3, 3]);
       for (const p of s.players) expect(s.leaders[p.fixedHour!]).toBe(p.id);

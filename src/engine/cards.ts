@@ -18,7 +18,7 @@ export const CARDS: Record<CardType, CardInfo> = {
   phone: { name: "공중전화 줄 서기", icon: "☎️", count: 2, group: "정보", needs: "none", text: "이번 시간 내 스틱을 주머니의 새 스틱과 바꿔요. 고정 약속은 바꿀 수 없어요." },
   patience: { name: "기다림의 미학", icon: "⏳", count: 1, group: "점수", needs: "none", text: "이번 시간 득점을 포기하고, 다음 시간에 득점하면 2점을 더 받아요." },
   teacher: { name: "학생주임 떴다!", icon: "👨‍🏫", count: 2, group: "방해", needs: "none", text: "이번 시간에는 선만 득점할 수 있어요." },
-  rain: { name: "갑작스러운 소나기", icon: "🌧️", count: 2, group: "방해", needs: "none", text: "이번 시간 모두의 장소 일치가 무효예요. 행동이 맞으면 1점이에요." },
+  rain: { name: "갑작스러운 소나기", icon: "🌧️", count: 2, group: "방해", needs: "none", text: "이번 시간에는 아무도 득점할 수 없어요." },
   comehere: { name: "너 일로 와봐!", icon: "👉", count: 1, group: "방해", needs: "player", text: "지목한 사람은 다음 시간에 득점할 수 없어요." },
 };
 

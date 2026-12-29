@@ -354,7 +354,7 @@ function Call(props: StepProps) {
       {canCall ? (
         <>
           {room.clock && <Countdown key={room.clock.key} seconds={room.clock.seconds} onEnd={() => act({ type: "call", call: false })} />}
-          <p className="hint">내 {hourText(game.hour!)} 일정과 장소나 행동이 같나요?</p>
+          <p className="hint">내 {hourText(game.hour!)} 일정과 장소가 같나요?</p>
           <PeekNow game={game} />
           <button className="shout" onClick={() => act({ type: "call", call: true })}>통했다!</button>
           <button className="secondary" onClick={() => act({ type: "call", call: false })}>안 통했어</button>
