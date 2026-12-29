@@ -3,9 +3,9 @@ import { MAX_PLAYERS, MIN_PLAYERS, type Mode } from "../engine/types";
 import { HostSession } from "../session/host";
 import { MAX_NAME, type RoomView, type Session } from "../session/protocol";
 import { hostRoom, joinRoom, lastRoom } from "../session/start";
-import { Art } from "./art";
+import { Art, preloadArt } from "./art";
 import { Game } from "./Game";
-import { Pager } from "./parts";
+import { Tag } from "./parts";
 import { Rules } from "./Rules";
 
 export function App({ initial }: { initial: Session | null }) {
@@ -46,7 +46,7 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
     return (
       <main className="page home">
         <h1 className="small">친구 방에 들어가기</h1>
-        <Pager label="방 코드"><span className="digits">{code.padEnd(6, "·")}</span></Pager>
+        <Tag label="방 코드"><span className="digits">{code.padEnd(6, "·")}</span></Tag>
         <div className="keypad">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
             <button key={d} onClick={() => setCode((code + d).slice(0, 6))}>{d}</button>
@@ -61,8 +61,8 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
 
   return (
     <main className="page home">
-      <Art name="hero" className="hero" fallback={<div className="logo" aria-hidden>📟</div>} />
       <h1>우리 내일<br />뭐할까</h1>
+      <div className="hero"><Art name="hero" className="heroart" fallback={<span aria-hidden>🏪</span>} /></div>
       <p className="lead">휴대폰이 없던 시절, 말없이 통하는 약속 잡기</p>
       <label className="field">
         이름
@@ -95,6 +95,8 @@ function Room({ session, onClosed }: { session: Session; onClosed: (text: string
     return () => clearTimeout(t);
   }, [notice]);
 
+  useEffect(preloadArt, []);
+
   // 게임 중에 화면이 꺼지면 연결이 끊기므로 켜 둔다. 지원하지 않는 브라우저에서는 넘어간다.
   const playing = !!room?.game;
   useEffect(() => {
@@ -117,7 +119,7 @@ function Room({ session, onClosed }: { session: Session; onClosed: (text: string
   if (!room)
     return (
       <main className="page home">
-        <Pager label="호출 중">{session.isHost ? "방을 다시 여는 중…" : status === "reconnecting" ? "방장을 기다리는 중…" : "방을 찾는 중…"}</Pager>
+        <Tag label="호출 중">{session.isHost ? "방을 다시 여는 중…" : status === "reconnecting" ? "방장을 기다리는 중…" : "방을 찾는 중…"}</Tag>
         <button className="secondary" onClick={() => session.leave()}>그만두기</button>
       </main>
     );
@@ -167,7 +169,7 @@ function Lobby({ room, host, onLeave }: { room: RoomView; host: HostSession | nu
   const count = room.members.length;
   return (
     <main className="page home">
-      <Pager label="방 코드"><span className="digits">{room.code}</span></Pager>
+      <Tag label="방 코드"><span className="digits">{room.code}</span></Tag>
       <p className="lead">친구들에게 이 코드를 불러 주세요.</p>
       <ul className="members">
         {room.members.map((m) => (

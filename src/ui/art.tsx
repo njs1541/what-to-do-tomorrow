@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { Action, Place } from "../engine/types";
 
-// art 폴더에 약속된 이름으로 그림을 넣으면 자동으로 쓰인다. 없으면 기본 그림이 나온다.
-const files = import.meta.glob<string>("../../art/*.{png,jpg,jpeg,webp}", { eager: true, query: "?url", import: "default" });
+// art 폴더의 원본을 `npm run art`로 줄인 그림. 없는 그림은 이모지가 대신 나온다.
+const files = import.meta.glob<string>("./art/*.webp", { eager: true, query: "?url", import: "default" });
 const urls = new Map(Object.entries(files).map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ""), url]));
 
 export const PLACE_ART: Record<Place, string> = {
@@ -11,6 +11,11 @@ export const PLACE_ART: Record<Place, string> = {
 export const ACTION_ART: Record<Action, string> = {
   놀기: "action-play", 만나기: "action-meet", 기다리기: "action-wait", "지각했다!": "action-late",
 };
+
+/** 스틱을 뽑거나 공개하는 순간 그림이 늦게 뜨지 않도록 대기실에서 미리 받는다. */
+export function preloadArt() {
+  for (const url of urls.values()) new Image().src = url;
+}
 
 export function Art({ name, className, fallback = null }: { name: string; className: string; fallback?: ReactNode }) {
   const url = urls.get(name);

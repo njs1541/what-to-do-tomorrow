@@ -23,23 +23,25 @@ export function Game({ room, game, act, onAgain, onLeave }: Props) {
   const p = { game, act, nameOf, room };
   return (
     <main className="page game">
-      <header className="bar">
-        <button className="link" onClick={onLeave}>나가기</button>
-        <ul className="scores">
-          {game.players.map((x) => (
-            <li key={x.id} className={`${x.id === game.leader ? "leader" : ""} ${x.id === game.me ? "me" : ""}`}>
-              <span>{nameOf(x.id)}</span>
-              <b>{x.id === game.leader && <i aria-label="선">👑</i>}{x.score}{x.hasCard && <i aria-label="카드 있음">🎴</i>}</b>
-            </li>
-          ))}
-        </ul>
-        <button className="link" onClick={() => setRules(true)}>규칙</button>
-      </header>
-      {game.hour && game.phase !== "result" && (
-        <ol className="day" aria-label="하루 진행">
-          {HOURS.map((h) => <li key={h} className={h === game.hour ? "now" : h < game.hour! ? "past" : ""}>{h}</li>)}
-        </ol>
-      )}
+      <div className="band">
+        <header className="bar">
+          <button className="link" onClick={onLeave}>나가기</button>
+          <ul className="scores">
+            {game.players.map((x) => (
+              <li key={x.id} className={`${x.id === game.leader ? "leader" : ""} ${x.id === game.me ? "me" : ""}`}>
+                <span>{nameOf(x.id)}</span>
+                <b>{x.id === game.leader && <i className="lead-mark">선</i>}{x.score}{x.hasCard && <i aria-label="카드 있음">🎴</i>}</b>
+              </li>
+            ))}
+          </ul>
+          <button className="link" onClick={() => setRules(true)}>규칙</button>
+        </header>
+        {game.hour && game.phase !== "result" && (
+          <ol className="day" aria-label="하루 진행">
+            {HOURS.map((h) => <li key={h} className={h === game.hour ? "now" : h < game.hour! ? "past" : ""}>{h}</li>)}
+          </ol>
+        )}
+      </div>
       {game.phase === "draw" && <Draw {...p} />}
       {game.phase === "fix" && <Fix key={game.players.filter((x) => x.fixed).length} {...p} />}
       {game.phase === "place" && <Place {...p} />}
@@ -102,7 +104,7 @@ function Draw(props: StepProps) {
         {last ? <span key={last.id} className="pop"><StickFace stick={last} big /></span> : <p className="hint">상자를 누를 때마다 하나씩 나와요.</p>}
       </div>
       <button className="box" disabled={!left} onClick={() => act({ type: "draw" })} aria-label={`스틱 뽑기, ${left}개 남음`}>
-        <Art name="box" className="boxart" fallback={<span className="boxbody" aria-hidden><span className="boxhole" /><span className="boxname">약속 상자</span></span>} />
+        <span className="boxline"><Art name="box" className="boxart" fallback={<span className="boxbody" aria-hidden><span className="boxhole" /><span className="boxname">약속 상자</span></span>} /></span>
         <b>{left ? `눌러서 뽑기 (${game.hand.length}/${total})` : "8개 모두 뽑았어요"}</b>
       </button>
       {game.hand.length > 0 && <Hand sticks={game.hand} />}
@@ -186,7 +188,7 @@ function Place(props: StepProps) {
   if (game.hand.length === 0)
     return (
       <section className="step center">
-        <div className="bigicon" aria-hidden>🤫</div>
+        <Art name="action-wait" className="spot" fallback={<div className="bigicon" aria-hidden>🤫</div>} />
         <h2>일정을 숨겼어요</h2>
         <p className="hint">{game.mode === "hard" ? "어느 시간에 무엇을 놓았는지 잊지 마세요!" : "게임 중에 하나씩 다시 볼 수 있어요."}</p>
         <Waiting {...props} />
@@ -221,10 +223,10 @@ function Place(props: StepProps) {
   );
 }
 
-function CardFace({ type }: { type: NonNullable<PlayerView["card"]> }) {
+function CardFace({ type, wide }: { type: NonNullable<PlayerView["card"]>; wide?: boolean }) {
   const c = CARDS[type];
   return (
-    <div className="card">
+    <div className={`card ${wide ? "wide" : ""}`}>
       <div className="cardhead"><span>{c.name}</span><em>{c.group}</em></div>
       <Art name={`card-${type}`} className="cardart" fallback={<div className="cardart" aria-hidden>{c.icon}</div>} />
       <p>{c.text}</p>
@@ -267,7 +269,7 @@ function EventStep(props: StepProps) {
       <h2>{hourText(game.hour!)}, 카드를 쓸까요?</h2>
       {room.clock && <Countdown key={room.clock.key} seconds={room.clock.seconds} onEnd={pass} />}
       <p className="hint">이번 시간의 선: <b>{nameOf(game.leader!)}</b>{blocked && <><br />나는 이번 시간에 득점할 수 없어요.</>}</p>
-      <CardFace type={game.card} />
+      <CardFace type={game.card} wide />
       {game.cardProblem ? <p className="error">{game.cardProblem}</p> : needs !== "none" && (
         <div className="choices">
           <p>누구에게 쓸까요?</p>
@@ -293,7 +295,7 @@ function UsedCards({ cards, nameOf }: { cards: ActiveCard[]; nameOf: NameOf }) {
   return (
     <ul className="used">
       {cards.map((c) => (
-        <li key={c.playerId}><i aria-hidden>{CARDS[c.type].icon}</i><span><b>{nameOf(c.playerId)}</b> {CARDS[c.type].name}{c.target && ` → ${nameOf(c.target)}`}</span></li>
+        <li key={c.playerId}><Art name={`card-${c.type}`} className="thumb" fallback={<i className="thumb" aria-hidden>{CARDS[c.type].icon}</i>} /><span><b>{nameOf(c.playerId)}</b> {CARDS[c.type].name}{c.target && ` → ${nameOf(c.target)}`}</span></li>
       ))}
     </ul>
   );
@@ -359,9 +361,11 @@ function Reveal(props: StepProps) {
   const { game, act, nameOf } = props;
   const round = game.history.at(-1)!;
   const next = nextHour(round.hour);
+  const mine = round.entries.find((e) => e.playerId === game.me)!;
   return (
     <section className="step">
       <h2 className="mid">{hourText(round.hour)} 결과</h2>
+      {mine.delta > 0 && <div className="burst"><b>통했다!</b><span>{signed(mine.delta)}</span></div>}
       <UsedCards cards={round.cards} nameOf={nameOf} />
       <Round round={round} nameOf={nameOf} />
       {game.waiting.includes(game.me) ? (
@@ -377,8 +381,7 @@ function Final({ game, nameOf, onAgain }: StepProps & { onAgain: (() => void) | 
   return (
     <section className="step">
       <div className="center">
-        <div className="bigicon" aria-hidden>🏆</div>
-        <h2>{winners.map((w) => nameOf(w.playerId)).join(", ")} {winners.length > 1 ? "공동 우승!" : "우승!"}</h2>
+        <h2 className="burst win"><span>{winners.map((w) => nameOf(w.playerId)).join(", ")}</span><b>{winners.length > 1 ? "공동 우승!" : "우승!"}</b></h2>
       </div>
       <ol className="ranks">
         {ranks.map((r) => <li key={r.playerId}><em>{r.rank}위</em><b>{nameOf(r.playerId)}</b><strong>{r.score}점</strong></li>)}

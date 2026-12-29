@@ -9,11 +9,19 @@ const PLACE_CLASS: Record<Place, string> = { 떡볶이집: "p1", 문방구: "p2"
 export const hourText = (h: Hour) => `${h}시`;
 
 export function StickFace({ stick, big }: { stick: Stick; big?: boolean }) {
+  if (!big)
+    return (
+      <span className={`stick ${PLACE_CLASS[stick.place]}`}>
+        <Art name={PLACE_ART[stick.place]} className="thumb" fallback={<i className="thumb" aria-hidden>{PLACE_ICON[stick.place]}</i>} />
+        <span className="place">{stick.place}</span>
+        <span className="action">{stick.action}</span>
+      </span>
+    );
   return (
-    <span className={`stick ${PLACE_CLASS[stick.place]} ${big ? "big" : ""}`}>
-      {big && <Art name={PLACE_ART[stick.place]} className="stickart" />}
-      <span className="place"><i aria-hidden>{PLACE_ICON[stick.place]}</i>{stick.place}</span>
-      <span className="action">{big ? <Art name={ACTION_ART[stick.action]} className="actionart" fallback={<i aria-hidden>{ACTION_ICON[stick.action]}</i>} /> : <i aria-hidden>{ACTION_ICON[stick.action]}</i>}{stick.action}</span>
+    <span className={`stick big ${PLACE_CLASS[stick.place]}`}>
+      <Art name={PLACE_ART[stick.place]} className="stickart" fallback={<i className="stickart" aria-hidden>{PLACE_ICON[stick.place]}</i>} />
+      <span className="place">{stick.place}</span>
+      <span className="action"><Art name={ACTION_ART[stick.action]} className="actionart" fallback={<i aria-hidden>{ACTION_ICON[stick.action]}</i>} />{stick.action}</span>
     </span>
   );
 }
@@ -46,11 +54,12 @@ export function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => vo
   );
 }
 
-export function Pager({ label, children }: { label: string; children: ReactNode }) {
+/** 방 코드나 안내를 적는 문방구 가격표 */
+export function Tag({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="pager">
+    <div className="tag">
       <small>{label}</small>
-      <div className="lcd">{children}</div>
+      <div>{children}</div>
     </div>
   );
 }

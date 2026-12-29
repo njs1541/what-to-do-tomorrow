@@ -1,4 +1,5 @@
 import { CARDS, CARD_TYPES } from "../engine/cards";
+import { Art } from "./art";
 import { Modal } from "./parts";
 
 export function Rules({ onClose }: { onClose: () => void }) {
@@ -25,7 +26,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
       <h3>이벤트 카드</h3>
       <ul className="cardlist">
         {CARD_TYPES.map((t) => (
-          <li key={t}><i aria-hidden>{CARDS[t].icon}</i><div><b>{CARDS[t].name}</b><p>{CARDS[t].text}</p></div></li>
+          <li key={t}><Art name={`card-${t}`} className="thumb" fallback={<i className="thumb" aria-hidden>{CARDS[t].icon}</i>} /><div><b>{CARDS[t].name}</b><p>{CARDS[t].text}</p></div></li>
         ))}
       </ul>
     </Modal>
