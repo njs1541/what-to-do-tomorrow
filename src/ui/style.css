@@ -1,7 +1,8 @@
 /* 문방구 뽑기 상자: 노랑 바탕, 굵은 먹선, 어긋난 그림자 */
 :root {
-  --yellow: #ffd43a; --paper: #fffaf0; --cream: #fff0b8; --ink: #1d1a16; --soft: #5c4a1c;
-  --red: #d92b1a; --red-deep: #a31c0e; --blue: #1553b5; --green: #1f7a43;
+  color-scheme: only light; /* 휴대폰의 강제 어두운 화면이 그림 색을 바꾸지 않게 */
+  --yellow: #f7c843; --paper: #fffaf0; --cream: #fff0b8; --ink: #1d1a16; --soft: #5c4a1c;
+  --red: #c93a26; --red-deep: #962312; --blue: #22598f; --green: #1f7a43;
   --line: 3px solid var(--ink); --drop: 4px 4px 0 var(--ink);
   --title: "Black Han Sans", "Malgun Gothic", sans-serif;
   --sign: "Do Hyeon", "Malgun Gothic", sans-serif;
@@ -32,8 +33,8 @@ h3 { font: 400 1.2rem/1.2 var(--title); margin-top: 14px; }
 .center { text-align: center; align-items: center; }
 .mid { text-align: center; }
 
-.hero { flex: none; height: clamp(150px, 100dvh - 460px, 320px); overflow: hidden; border: var(--line); background: #fbfbfb; display: grid; place-items: center; font-size: 4rem; }
-.heroart { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.hero { flex: none; height: clamp(150px, 100dvh - 460px, 320px); overflow: hidden; border: var(--line); background: #f0e2c6; display: grid; place-items: center; font-size: 4rem; }
+.heroart { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 60%; transform: scale(1.1); }
 .field { display: grid; gap: 4px; font: 400 1.1rem/1.3 var(--sign); }
 .field input { width: 100%; padding: 11px 12px; border: var(--line); border-radius: 0; background: #fff; }
 .primary, .secondary { width: 100%; min-height: 52px; padding: 9px 16px; border: var(--line); font: 400 1.35rem/1.2 var(--sign); }
@@ -91,16 +92,16 @@ h3 { font: 400 1.2rem/1.2 var(--title); margin-top: 14px; }
 .spot { width: 150px; height: 150px; object-fit: cover; border: var(--line); }
 
 /* 스틱 뽑기 */
-.drawn { min-height: 222px; display: grid; place-items: center; }
-.pop { display: grid; animation: pop 0.35s cubic-bezier(0.2, 1.5, 0.5, 1); }
+.drawn { width: 100%; min-height: 158px; display: grid; place-items: center; }
+.pop { width: 100%; display: grid; justify-items: center; animation: pop 0.35s cubic-bezier(0.2, 1.5, 0.5, 1); }
 @keyframes pop { from { transform: translateY(120px) scale(0.3); opacity: 0; } }
 .box { background: none; border: 0; padding: 0; display: grid; justify-items: center; font: 400 1.35rem/1.2 var(--sign); }
 .box:not(:disabled):active { transform: translateY(4px) rotate(-2deg); }
-.box:disabled .boxart { opacity: 0.5; }
+.box:disabled .boxline { opacity: 0.5; }
 .box > b { font-weight: 400; background: var(--blue); color: #fff; border: var(--line); box-shadow: var(--drop); padding: 9px 22px; }
 .box:disabled > b { background: #fff; color: var(--ink); box-shadow: none; }
 /* 상자 윤곽만 오려 노란 바탕에 얹는다. 좌표는 src/ui/art/box.webp를 잰 값이라 그림을 바꾸면 함께 고친다. */
-.boxart { width: 150px; height: 150px; margin-bottom: 2px; clip-path: polygon(3.6% 31.4%, 46% 3.2%, 96% 35.6%, 86.4% 67.8%, 51% 95.4%, 15.2% 67.8%, 10% 48.5%); }
+.boxart { width: 150px; height: 150px; margin-bottom: 2px; clip-path: polygon(4.8% 18.6%, 47.5% 3.8%, 95.2% 16.8%, 94.2% 73%, 53.8% 95.8%, 5.4% 76.2%); }
 .boxline { filter: drop-shadow(2px 0 var(--ink)) drop-shadow(-2px 0 var(--ink)) drop-shadow(0 2px var(--ink)) drop-shadow(0 -2px var(--ink)); }
 .boxbody { position: relative; display: grid; place-items: end center; width: 190px; height: 116px; margin-bottom: 8px; padding-bottom: 14px; background: linear-gradient(#e0b878 34px, #c99a58 34px); border: var(--line); }
 .boxhole { position: absolute; top: 7px; left: 50%; width: 104px; height: 20px; margin-left: -52px; border-radius: 50%; background: var(--ink); }
@@ -121,14 +122,15 @@ h3 { font: 400 1.2rem/1.2 var(--title); margin-top: 14px; }
 .stick { display: inline-flex; align-items: stretch; border: 2px solid var(--ink); background: #fff; font-size: 0.92rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; }
 .stick span { display: flex; align-items: center; justify-content: center; padding: 5px 8px; }
 .stick .place { background: var(--c); color: #fff; }
-.p1 { --c: #d92b1a; } .p2 { --c: #1553b5; } .p3 { --c: #96530a; } .p4 { --c: #1f7a43; } .p5 { --c: #7b2f9b; }
+.p1 { --c: #c93a26; } .p2 { --c: #22598f; } .p3 { --c: #96530a; } .p4 { --c: #1f7a43; } .p5 { --c: #7b2f9b; }
 .thumb { flex: none; width: 34px; height: 34px; object-fit: cover; display: grid; place-items: center; font-size: 1.3rem; }
 .stick .thumb { border-right: 2px solid var(--ink); }
-.stick.big { flex-direction: column; width: 230px; border-width: 4px; box-shadow: var(--drop); }
-.stick.big .place { font: 400 1.9rem/1.2 var(--title); padding: 4px 10px; border-block: 3px solid var(--ink); }
-.stick.big .action { font: 400 1.6rem/1.2 var(--sign); gap: 10px; padding: 4px 10px; }
-.stickart { width: 100%; height: 108px; object-fit: cover; object-position: 50% 68%; display: grid; place-items: center; font-size: 3.5rem; }
-.actionart { width: 46px; height: 46px; object-fit: cover; }
+/* 그림은 정사각형 그대로 두고 글자를 옆에 놓아, 화면이 좁거나 길어도 잘리지 않는다 */
+.stick.big { display: grid; grid-template: 1fr 1fr / 42% 1fr; width: 100%; max-width: 350px; border-width: 4px; box-shadow: var(--drop); }
+.stick.big .place { font: 400 1.75rem/1.2 var(--title); padding: 4px; border-bottom: 3px solid var(--ink); }
+.stick.big .action { font: 400 1.5rem/1.2 var(--sign); gap: 6px; padding: 4px; }
+.stickart { grid-row: 1 / 3; width: 100%; aspect-ratio: 1; object-fit: cover; border-right: 3px solid var(--ink); display: grid; place-items: center; font-size: 3.5rem; }
+.actionart { flex: none; width: 44px; height: 44px; object-fit: cover; }
 
 .timetable { display: grid; gap: 4px; }
 .lunchline { text-align: center; font: 400 1rem/1.3 var(--sign); padding: 2px; }
@@ -153,8 +155,8 @@ h3 { font: 400 1.2rem/1.2 var(--title); margin-top: 14px; }
 .card p { padding: 10px 12px; }
 .card.wide { width: 100%; grid-template-columns: 112px 1fr; }
 .card.wide .cardhead { grid-column: 1 / -1; }
-.card.wide .cardart { height: 112px; border-bottom: 0; border-right: var(--line); }
-.card.wide p { align-self: center; text-align: left; }
+.card.wide .cardart { border-bottom: 0; background: none; }
+.card.wide p { display: grid; align-content: center; text-align: left; border-left: var(--line); }
 .choices { display: grid; gap: 6px; font: 400 1.15rem/1.2 var(--sign); }
 .choices div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .choices button { min-height: 44px; padding: 4px 16px; border: var(--line); background: #fff; }
@@ -167,7 +169,7 @@ h3 { font: 400 1.2rem/1.2 var(--title); margin-top: 14px; }
 .used .thumb { border-right: 2px solid var(--ink); }
 .secret { display: grid; gap: 4px; justify-items: center; border: 3px dashed var(--ink); padding: 8px 12px; background: var(--paper); }
 .countdown { position: relative; width: 100%; height: 30px; flex: none; background: #fff; border: var(--line); overflow: hidden; }
-.countdown div { height: 100%; background: #8fb8f2; }
+.countdown div { height: 100%; background: #9cc0dc; }
 .countdown b { position: absolute; inset: 0; text-align: center; font: 400 1.2rem/25px var(--sign); }
 .countdown.hurry div { background: #ff9d8f; }
 .shout { width: 100%; min-height: 104px; border: 4px solid var(--ink); background: var(--red); color: #fff; font: 400 3.1rem/1 var(--title); box-shadow: 6px 6px 0 var(--ink); }
@@ -210,9 +212,8 @@ table { border-collapse: collapse; width: 100%; } td { border-bottom: 2px solid 
 /* 작은 폰에서도 한 화면에 들어오게 */
 @media (max-height: 740px) {
   .page { gap: 10px; } .step { gap: 9px; }
-  .drawn { min-height: 184px; }
-  .stickart { height: 76px; } .stick.big .place { font-size: 1.7rem; } .actionart { width: 38px; height: 38px; }
-  .card:not(.wide) .cardart { aspect-ratio: 4 / 3; }
+  .stick.big { max-width: 320px; }
+  .card:not(.wide) { width: min(100%, 225px); }
   .hour { min-height: 40px; padding-block: 1px; } .timetable { gap: 3px; } .tray { gap: 8px; padding: 8px 14px 14px; }
   .boxart { width: 116px; height: 116px; }
 }
