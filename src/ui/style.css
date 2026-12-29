@@ -20,7 +20,11 @@ ul, ol { padding: 0; list-style: none; }
 i { font-style: normal; }
 img { display: block; }
 
-.page { max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; background: var(--yellow); }
+.sound { max-width: 480px; height: 40px; margin: 0 auto; display: flex; background: var(--ink); }
+.sound button { flex: 1; min-width: 0; padding: 0 6px; border: 0; background: none; color: #cfc6b4; font: inherit; font-size: 0.85rem; white-space: nowrap; }
+.sound button[aria-pressed="true"] { color: var(--yellow); }
+.sound button + button[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
+.page { max-width: 480px; min-height: calc(100dvh - 40px); margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; background: var(--yellow); }
 .home { justify-content: center; }
 h1 { font: 400 3.5rem/1 var(--title); color: var(--red); text-shadow: 3px 3px 0 var(--ink); letter-spacing: -0.02em; }
 h1.small { font-size: 2rem; text-shadow: 2px 2px 0 var(--ink); }
@@ -33,7 +37,7 @@ h3 { font: 400 1.2rem/1.2 var(--title); margin-top: 14px; }
 .center { text-align: center; align-items: center; }
 .mid { text-align: center; }
 
-.hero { flex: none; height: clamp(150px, 100dvh - 495px, 320px); overflow: hidden; border: var(--line); background: #f0e2c6; display: grid; place-items: center; font-size: 4rem; }
+.hero { flex: none; height: clamp(150px, 100dvh - 535px, 320px); overflow: hidden; border: var(--line); background: #f0e2c6; display: grid; place-items: center; font-size: 4rem; }
 .heroart { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 60%; transform: scale(1.1); }
 .field { display: grid; gap: 4px; font: 400 1.1rem/1.3 var(--sign); }
 .field input { width: 100%; padding: 11px 12px; border: var(--line); border-radius: 0; background: #fff; }

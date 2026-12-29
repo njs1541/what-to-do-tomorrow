@@ -7,10 +7,20 @@ import { hostRoom, joinRoom, lastRoom } from "../session/start";
 import { Art, preloadArt } from "./art";
 import { Game } from "./Game";
 import { Tag } from "./parts";
+import { SoundBar, useRoomSound, useScene } from "./sound";
 import { Rules } from "./Rules";
 import { History, Moving, Updating, useSiteStatus } from "./Update";
 
 export function App({ initial }: { initial: Session | null }) {
+  return (
+    <>
+      <SoundBar />
+      <Screens initial={initial} />
+    </>
+  );
+}
+
+function Screens({ initial }: { initial: Session | null }) {
   const [session, setSession] = useState(initial);
   const [message, setMessage] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
@@ -24,6 +34,7 @@ export function App({ initial }: { initial: Session | null }) {
 }
 
 function Home({ message, onSession }: { message: string | null; onSession: (s: Session) => void }) {
+  useScene("home");
   const [name, setName] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState(message);
@@ -140,6 +151,7 @@ function Room({ session, onClosed }: { session: Session; onClosed: (text: string
   }, [notice]);
 
   useEffect(preloadArt, []);
+  useRoomSound(room, session.isHost);
 
   // 게임 중에 화면이 꺼지면 연결이 끊기므로 켜 둔다. 지원하지 않는 브라우저에서는 넘어간다.
   const playing = !!room?.game;

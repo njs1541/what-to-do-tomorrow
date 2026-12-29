@@ -26,9 +26,13 @@ npm run dev
 1. [src/versions.json](src/versions.json) 맨 위에 새 버전, 날짜, 바뀐 점을 적습니다. 기능이 늘면 가운데 숫자를, 고치기만 했으면 끝 숫자를 올립니다.
 2. `main` 브랜치에 올립니다. 시험을 거쳐 "업데이트 중" 안내가 먼저 나가고, 이어서 새 버전이 GitHub Pages에 배포됩니다.
 
-버전을 올리지 않으면 배포가 멈추고 공개된 사이트는 그대로 남습니다. `docs`, `art`, 마크다운 문서만 바꾸면 배포하지 않습니다.
+버전을 올리지 않으면 배포가 멈추고 공개된 사이트는 그대로 남습니다. `docs`, `art`, `bgm`, 마크다운 문서만 바꾸면 배포하지 않습니다.
 
 방 코드로 서로를 찾을 때 [PeerJS](https://peerjs.com) 공개 서버를 사용합니다.
+
+## 배경음악
+
+`bgm/claude`(A)와 `bgm/gemini`(B)에 `home`, `lobby`, `plan`, `play`, `lunch`, `result`, `hit`, `miss`, `none`, `win` 이름의 ogg, mp3, wav, m4a 파일을 넣고 `npm run bgm`을 실행합니다(FFmpeg 필요). 두 쪽의 음량을 맞춘 파일이 `src/ui/bgm`에 생깁니다. `bgm/비교.html`에서 나란히 들어 볼 수 있습니다.
 
 ## 시험과 빌드
 

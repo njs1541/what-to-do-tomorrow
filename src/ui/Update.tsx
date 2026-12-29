@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { HISTORY, fetchStatus, openNew, openNewOnce, updateState, type SiteStatus } from "../update";
 import { Modal, Tag } from "./parts";
+import { useScene } from "./sound";
 
 const CHECK_MS = 10_000;
 
@@ -48,6 +49,7 @@ const MOVE_SECONDS = 5;
 
 /** 대기실에 있던 사람들에게 잠시 보여 주고 홈으로 보낸다. */
 export function Moving({ onDone }: { onDone: () => void }) {
+  useScene("home");
   const [left, setLeft] = useState(MOVE_SECONDS);
   useEffect(() => {
     if (left <= 0) return onDone();

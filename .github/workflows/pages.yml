@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # 게임이 바뀌지 않는 변경은 배포하지 않는다.
-    paths-ignore: ["docs/**", "art/**", "**.md"]
+    paths-ignore: ["docs/**", "art/**", "bgm/**", "**.md"]
   workflow_dispatch:
 
 permissions:

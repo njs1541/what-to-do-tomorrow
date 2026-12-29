@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BGM 비교</title>
+<style>body{font:16px/1.5 system-ui;max-width:760px;margin:0 auto;padding:20px;background:#f7c843;color:#1d1a16}section{background:#fff;border:3px solid #1d1a16;padding:14px;margin:12px 0}h2{margin:0;font-size:1.15rem}p{margin:2px 0 10px}.row{display:flex;gap:10px;flex-wrap:wrap}.row div{flex:1 1 300px}audio{width:100%}.none{color:#8a7d62}</style>
+<h1>BGM 비교</h1><p>한 곡을 틀면 다른 곡은 멈춥니다. 반복 음악은 계속 되풀이됩니다. 이 페이지에서는 반복될 때 아주 짧게 끊길 수 있습니다.</p><main></main>
+<script>
+const LIST=[["home","홈, 코드 입력, 업데이트 안내",1],["lobby","방 생성 직후, 대기실",1],["plan","스틱 뽑기, 시간표 정하기",1],["play","통했다! 고르기, 점수 안내, 이벤트 카드",1],["lunch","점심시간",1],["result","최종 결과",1],["hit","통했을 때 (짧은 음악)"],["miss","틀렸거나 놓쳤을 때 (짧은 음악)"],["none","아무 일 없을 때 (짧은 음악)"],["win","우승자 발표 (짧은 음악)"]];
+const EXT=["ogg","mp3","wav","m4a"],main=document.querySelector("main");
+for(const [id,where,loop] of LIST){const s=document.createElement("section");s.innerHTML=`<h2>${id}</h2><p>${where}</p><div class="row"></div>`;
+ for(const [dir,name] of [["claude","Claude"],["gemini","제미나이"]]){const d=document.createElement("div");d.innerHTML=`<b>${name}</b><br><span class="none">아직 없음</span>`;s.lastElementChild.append(d);
+  const a=new Audio();a.controls=true;a.loop=!!loop;a.preload="metadata";let i=0;a.onerror=()=>{if(++i<EXT.length)a.src=`${dir}/${id}.${EXT[i]}`};a.onloadedmetadata=()=>d.querySelector(".none")?.replaceWith(a);a.onplay=()=>document.querySelectorAll("audio").forEach(x=>x!==a&&x.pause());a.src=`${dir}/${id}.${EXT[0]}`}
+ main.append(s)}
+</script></html>
