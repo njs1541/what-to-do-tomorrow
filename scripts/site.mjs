@@ -78,7 +78,7 @@ export async function makeSite({ dist, out, live, commit, version, now = Date.no
   }
   await put("site", "files.json", JSON.stringify(files));
   await put("site", "status.json", JSON.stringify({ version, commit, updating: null, old }));
-  return { notice: !!status && !again, old };
+  return { notice: !!status && !again, old, ...(status && { liveCommit: status.commit }) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -86,5 +86,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [{ version }] = JSON.parse(await readFile("src/versions.json", "utf8"));
   const r = await makeSite({ dist: "dist", out: "release", live: live.replace(/\/*$/, "/"), commit, version });
   console.log(`버전 ${version}, 남긴 이전 버전: ${r.old.join(", ") || "없음"}, 업데이트 안내: ${r.notice ? "올림" : "없음"}`);
-  if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, `notice=${r.notice}\n`, { flag: "a" });
+  if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, `notice=${r.notice}\nlive_commit=${r.liveCommit ?? ""}\n`, { flag: "a" });
 }

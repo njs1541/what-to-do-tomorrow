@@ -1,6 +1,7 @@
-// "업데이트 중" 사이트를 먼저 올린다: node scripts/deploy-notice.mjs <artifact id>
-// deploy-pages 동작은 커밋 하나를 한 번 올리는 용도라, 다른 이름으로 배포하려고 API를 직접 부른다.
-const { ACTIONS_ID_TOKEN_REQUEST_URL, ACTIONS_ID_TOKEN_REQUEST_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA, GH_TOKEN } = process.env;
+// "업데이트 중" 사이트를 먼저 올린다: node scripts/deploy-notice.mjs <artifact id> <공개된 커밋>
+// deploy-pages 동작은 이번 커밋으로만 배포하므로 API를 직접 부른다. 안내는 공개된 버전 그대로이므로 그 커밋으로 올린다.
+// 실제 커밋이 아닌 이름을 쓰면 404로 거절됐다.
+const { ACTIONS_ID_TOKEN_REQUEST_URL, ACTIONS_ID_TOKEN_REQUEST_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const call = async (url, token, body) => {
   const r = await fetch(url, {
@@ -16,7 +17,7 @@ const { value: oidc_token } = await call(ACTIONS_ID_TOKEN_REQUEST_URL, ACTIONS_I
 const api = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments`;
 const made = await call(api, GH_TOKEN, {
   artifact_id: Number(process.argv[2]),
-  pages_build_version: `${GITHUB_SHA}-notice-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}`,
+  pages_build_version: process.argv[3],
   oidc_token,
 });
 const id = made.id ?? made.status_url.split("/").pop();

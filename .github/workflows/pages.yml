@@ -21,6 +21,7 @@ jobs:
     outputs:
       notice: ${{ steps.site.outputs.notice }}
       notice_id: ${{ steps.notice.outputs.artifact_id }}
+      live_commit: ${{ steps.site.outputs.live_commit }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -60,7 +61,7 @@ jobs:
         if: needs.build.outputs.notice == 'true'
         # 안내를 못 올려도 새 버전은 올린다.
         continue-on-error: true
-        run: node scripts/deploy-notice.mjs "${{ needs.build.outputs.notice_id }}"
+        run: node scripts/deploy-notice.mjs "${{ needs.build.outputs.notice_id }}" "${{ needs.build.outputs.live_commit }}"
         env:
           GH_TOKEN: ${{ github.token }}
       - name: 새 버전 올리기
