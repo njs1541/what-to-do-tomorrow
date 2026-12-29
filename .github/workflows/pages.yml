@@ -3,6 +3,8 @@ name: GitHub Pages 배포
 on:
   push:
     branches: [main]
+    # 게임이 바뀌지 않는 변경은 배포하지 않는다.
+    paths-ignore: ["docs/**", "art/**", "**.md"]
   workflow_dispatch:
 
 permissions:
@@ -10,11 +12,15 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # "업데이트 중"만 올라간 채 멈추지 않도록 앞선 배포를 끝까지 마친다.
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      notice: ${{ steps.site.outputs.notice }}
+      notice_id: ${{ steps.notice.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,20 +30,39 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v6
+      - id: pages
+        uses: actions/configure-pages@v6
+      - id: site
+        run: node scripts/site.mjs "${{ steps.pages.outputs.base_url }}" "$GITHUB_SHA"
+      - id: notice
+        if: steps.site.outputs.notice == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: notice
+          path: release/notice
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: release/site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - uses: actions/checkout@v7
+      - name: 업데이트 안내 올리기
+        if: needs.build.outputs.notice == 'true'
+        # 안내를 못 올려도 새 버전은 올린다.
+        continue-on-error: true
+        run: node scripts/deploy-notice.mjs "${{ needs.build.outputs.notice_id }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: 새 버전 올리기
+        id: deployment
         uses: actions/deploy-pages@v5

@@ -65,6 +65,12 @@ export function playRandomGames(n: number) {
         check(ids.length === 40 && new Set(ids).size === 40, () => `seed ${seed}: 스틱 분실 또는 중복`);
       }
       expect(s.history.map((h) => h.hour)).toEqual([...HOURS]);
+      for (const h of s.history)
+        for (const e of h.entries) {
+          const why = () => `seed ${seed} ${h.hour}시 ${e.playerId}: ${JSON.stringify(e)}`;
+          check(e.reasons.length > 0, why);
+          check(e.reasons.reduce((sum, r) => sum + r.points, 0) === e.delta, why);
+        }
       const leads = s.players.map((p) => Object.values(s.leaders).filter((x) => x === p.id).length).sort();
       expect(leads).toEqual(n === 4 ? [2, 2, 2, 2] : [2, 3, 3]);
       for (const p of s.players) expect(s.leaders[p.fixedHour!]).toBe(p.id);

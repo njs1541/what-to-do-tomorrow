@@ -1,5 +1,6 @@
 node_modules/
 dist/
+release/
 *.log
 # 손본 그림의 원래 파일은 이 PC에만 둔다.
 art/원본/

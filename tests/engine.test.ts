@@ -70,6 +70,34 @@ describe("통했다!", () => {
   });
 });
 
+describe("점수 이유", () => {
+  const why = (s: GameState, id: string) => s.history.at(-1)!.entries.find((e) => e.playerId === id)!.reasons;
+  it("일치한 상대와 내용, 놓친 것과 착각한 것을 알려 준다", () => {
+    const s = calls(setup([base, exact, none, place]), { b: true, c: true, d: false });
+    expect(why(s, "a")).toEqual([
+      { kind: "match", with: "b", place: true, action: true, points: 3 },
+      { kind: "missed", with: "d", place: true, action: false, points: 0 },
+    ]);
+    expect(why(s, "b")).toEqual([{ kind: "match", with: "a", place: true, action: true, points: 3 }]);
+    expect(why(s, "c")).toEqual([{ kind: "wrong", points: -1 }]);
+    expect(why(s, "d")).toEqual([{ kind: "missed", with: "a", place: true, action: false, points: 0 }]);
+  });
+  it("0점에서는 감점되지 않은 이유가 붙는다", () => {
+    const s = setup([base, none, none]);
+    s.players[1].score = 0;
+    expect(why(calls(s, { b: true, c: false }), "b")).toEqual([{ kind: "wrong", points: -1 }, { kind: "floor", points: 1 }]);
+  });
+  it("카드로 바뀐 점수도 나눠서 보여 준다", () => {
+    expect(why(calls(use(setup([base, exact, none], [null, "love"]), "b"), { b: true, c: false }), "b")[1]).toEqual({ kind: "card", card: "love", points: 3 });
+    expect(why(calls(use(setup([base, none, none], [null, "coin"]), "b"), { b: true, c: false }), "b")).toEqual([{ kind: "card", card: "coin", points: 1 }]);
+    expect(why(calls(use(setup([base, none, S("문방구", "만나기")], [null, "anyone"]), "b"), { b: true, c: false }), "b"))
+      .toEqual([{ kind: "match", with: "c", place: true, action: true, points: 3 }]);
+    expect(why(use(setup([base, exact, none], [null, null, "teacher"]), "c"), "b")).toEqual([{ kind: "blocked", card: "teacher", points: 0 }]);
+    expect(why(calls(use(setup([base, place, none], [null, null, "rain"]), "c"), { b: true, c: false }), "b"))
+      .toEqual([{ kind: "rain", with: "a", points: 0 }, { kind: "wrong", points: -1 }]);
+  });
+});
+
 describe("이벤트 카드", () => {
   it("012486: 득점 2배, 감점은 그대로", () => {
     expect(deltas(calls(use(setup([base, exact, none], [null, "love"]), "b"), { b: true, c: false }))).toEqual([3, 6, 0]);

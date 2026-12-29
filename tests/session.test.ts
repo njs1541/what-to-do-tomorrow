@@ -189,4 +189,25 @@ describe("게임 진행", () => {
     await until(() => game(host).phase === "reveal");
     expect(game(host).history[0].entries.filter((e) => e.result === "missed" || e.result === "pass")).toHaveLength(2);
   });
+
+  it("업데이트가 시작되면 대기실은 닫고, 하던 게임은 그대로 둔다", async () => {
+    const lobby = await makeRoom(1);
+    lobby.host.closeForUpdate();
+    await until(() => lobby.guests[0].s.getSnapshot().status === "closed");
+    for (const s of [lobby.host, lobby.guests[0].s]) expect(s.getSnapshot()).toMatchObject({ status: "closed", closedForUpdate: true, closedText: null });
+    expect([lobby.store.host, lobby.store.guests[0]]).toEqual([null, null]);
+
+    const { host, guests, store } = await makeRoom(2);
+    expect(store.guests[0]!.playing).toBe(false);
+    host.start();
+    const all: Session[] = [host, guests[0].s, guests[1].s];
+    await until(() => all.every((s) => room(s).game));
+    expect(store.guests[0]!.playing).toBe(true);
+    host.closeForUpdate();
+    await play(all, () => game(host).phase === "result");
+    host.backToLobby();
+    await until(() => store.guests[0]!.playing === false);
+    host.closeForUpdate();
+    await until(() => all.every((s) => s.getSnapshot().closedForUpdate));
+  });
 });

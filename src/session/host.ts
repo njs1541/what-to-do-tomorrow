@@ -127,8 +127,15 @@ export class HostSession implements Session {
     this.close(null);
   }
 
-  private close(text: string | null) {
-    for (const m of this.members) if (m.peer) this.post(m.peer, { t: "closed", reason: "ended" });
+  /** 업데이트가 시작되면 대기실을 닫는다. 진행 중인 게임은 건드리지 않는다. */
+  closeForUpdate() {
+    if (this.game || this.snapshot.status === "closed") return;
+    this.snapshot = { ...this.snapshot, closedForUpdate: true };
+    this.close(null, "update");
+  }
+
+  private close(text: string | null, reason: ClosedReason = "ended") {
+    for (const m of this.members) if (m.peer) this.post(m.peer, { t: "closed", reason });
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.options.save?.(null);

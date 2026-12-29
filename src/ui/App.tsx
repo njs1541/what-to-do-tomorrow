@@ -1,18 +1,23 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { MAX_PLAYERS, MIN_PLAYERS, type Mode } from "../engine/types";
 import { HostSession } from "../session/host";
 import { MAX_NAME, type RoomView, type Session } from "../session/protocol";
+import { VERSION, fetchStatus, updateState, type SiteStatus } from "../update";
 import { hostRoom, joinRoom, lastRoom } from "../session/start";
 import { Art, preloadArt } from "./art";
 import { Game } from "./Game";
 import { Tag } from "./parts";
 import { Rules } from "./Rules";
+import { History, Moving, Updating, useSiteStatus } from "./Update";
 
 export function App({ initial }: { initial: Session | null }) {
   const [session, setSession] = useState(initial);
   const [message, setMessage] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
+  const stay = useCallback(() => setMoving(false), []);
+  if (moving) return <Moving onDone={stay} />;
   return session ? (
-    <Room session={session} onClosed={(text) => { setSession(null); setMessage(text); }} />
+    <Room session={session} onClosed={(text, forUpdate) => { setSession(null); setMessage(text); setMoving(forUpdate); }} />
   ) : (
     <Home message={message} onSession={(s) => { setMessage(null); setSession(s); }} />
   );
@@ -24,6 +29,10 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
   const [error, setError] = useState(message);
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState(false);
+  const [history, setHistory] = useState(false);
+  const [status, setStatus] = useState<SiteStatus | null>(null);
+  const latest = useSiteStatus(true);
+  useEffect(() => setStatus(latest), [latest]);
   const [last] = useState(lastRoom);
 
   const needName = () => {
@@ -34,6 +43,13 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
   const host = async () => {
     if (needName()) return;
     setBusy(true);
+    // 마지막 확인 뒤에 업데이트가 시작됐을 수 있어 한 번 더 본다.
+    const now = await fetchStatus();
+    if (updateState(now)) {
+      setStatus(now);
+      setBusy(false);
+      return;
+    }
     try {
       onSession(await hostRoom(name));
     } catch {
@@ -41,6 +57,25 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
       setBusy(false);
     }
   };
+
+  const goBack = async () => {
+    setBusy(true);
+    const s = await last!.back();
+    if (s) return onSession(s);
+    setError("하던 게임의 버전이 더 이상 없어서 돌아갈 수 없어요.");
+    setBusy(false);
+  };
+  const lastButton = last && (
+    <button className="secondary" disabled={busy} onClick={goBack}>하던 {last.playing ? "게임" : "방"}({last.code})으로 돌아가기</button>
+  );
+
+  if (status && updateState(status))
+    return (
+      <Updating status={status}>
+        {error && <p className="error" role="alert">{error}</p>}
+        {last?.playing && lastButton}
+      </Updating>
+    );
 
   if (code !== null)
     return (
@@ -70,24 +105,33 @@ function Home({ message, onSession }: { message: string | null; onSession: (s: S
           onChange={(e) => { setName(e.target.value); setError(null); }} />
       </label>
       {error && <p className="error" role="alert">{error}</p>}
-      {last && <button className="secondary" disabled={busy} onClick={() => onSession(last.back())}>하던 방({last.code})으로 돌아가기</button>}
+      {lastButton}
       <button className="primary" disabled={busy} onClick={host}>{busy ? "방을 만드는 중…" : "방 만들기"}</button>
       <button className="secondary" disabled={busy} onClick={() => { if (!needName()) { setError(null); setCode(""); } }}>코드로 들어가기</button>
       <button className="link" onClick={() => setRules(true)}>놀이 방법</button>
+      <button className="link small" onClick={() => setHistory(true)}>버전 {VERSION} · 업데이트 기록</button>
       {rules && <Rules onClose={() => setRules(false)} />}
+      {history && <History onClose={() => setHistory(false)} />}
     </main>
   );
 }
 
-function Room({ session, onClosed }: { session: Session; onClosed: (text: string | null) => void }) {
+function Room({ session, onClosed }: { session: Session; onClosed: (text: string | null, forUpdate: boolean) => void }) {
   const snap = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const [toast, setToast] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const { status, closedText, notice, room } = snap;
+  const { status, closedText, closedForUpdate = false, notice, room } = snap;
 
   useEffect(() => {
-    if (status === "closed") onClosed(closedText);
-  }, [status, closedText, onClosed]);
+    if (status === "closed") onClosed(closedText, closedForUpdate);
+  }, [status, closedText, closedForUpdate, onClosed]);
+
+  // 방장만 대기실에서 확인한다. 게임 중에는 보지 않으므로 하던 게임은 끝까지 간다.
+  const waiting = session instanceof HostSession && !!room && !room.game;
+  const update = updateState(useSiteStatus(waiting));
+  useEffect(() => {
+    if (update && session instanceof HostSession) session.closeForUpdate();
+  }, [update, session]);
   useEffect(() => {
     if (!notice) return;
     setToast(notice.text);

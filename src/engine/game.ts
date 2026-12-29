@@ -2,7 +2,7 @@ import { CARDS, CARD_TYPES } from "./cards";
 import {
   ACTIONS, HOURS, MAX_PLAYERS, MIN_PLAYERS, PLACES,
   type Board, type CallResult, type Command, type EventChoice, type GameState, type Hour, type Mode,
-  type PlayerId, type PlayerState, type Result, type RoundEntry, type Stick,
+  type CardType, type PlayerId, type PlayerState, type Reason, type Result, type RoundEntry, type Stick,
 } from "./types";
 
 function random(seed: number): () => number {
@@ -66,12 +66,15 @@ export const leaderOf = (s: GameState): PlayerId | null => (s.hour === null ? nu
 
 const usedNow = (s: GameState, id: PlayerId, type: string) => s.active.some((c) => c.playerId === id && c.type === type);
 
-/** 이번 시간에 득점할 수 없는 사람인지 */
-export function isBlocked(s: GameState, id: PlayerId): boolean {
-  if (findPlayer(s, id).blockedHour === s.hour) return true;
-  if (usedNow(s, id, "patience")) return true;
-  return s.active.some((c) => c.type === "teacher") && leaderOf(s) !== id;
+/** 이번 시간에 득점하지 못하게 만든 카드. 없으면 null */
+function blockingCard(s: GameState, id: PlayerId): CardType | null {
+  if (findPlayer(s, id).blockedHour === s.hour) return "comehere";
+  if (usedNow(s, id, "patience")) return "patience";
+  return s.active.some((c) => c.type === "teacher") && leaderOf(s) !== id ? "teacher" : null;
 }
+
+/** 이번 시간에 득점할 수 없는 사람인지 */
+export const isBlocked = (s: GameState, id: PlayerId): boolean => blockingCard(s, id) !== null;
 
 /** 지금 행동을 기다리고 있는 사람들 */
 export function waitingFor(s: GameState): PlayerId[] {
@@ -192,7 +195,11 @@ function scoreHour(s: GameState) {
   const leader = findPlayer(s, leaderOf(s)!);
   const rain = s.active.some((c) => c.type === "rain");
   const stickOf = (p: PlayerState) => p.board[hour]!;
-  const gains = new Map<PlayerId, { result: CallResult; match: number; gain: number; placeHit: boolean }>();
+  const gains = new Map<PlayerId, { result: CallResult; match: number; gain: number; placeHit: boolean; reasons: Reason[] }>();
+  const same = (a: PlayerState, b: PlayerState) => ({
+    place: !rain && stickOf(a).place === stickOf(b).place, action: stickOf(a).action === stickOf(b).action,
+  });
+  const leaderReasons: Reason[] = [];
   let leaderGain = 0;
   let leaderPlaceHit = false;
   let leaderMatched = false;
@@ -204,44 +211,71 @@ function scoreHour(s: GameState) {
     const creditLeader = () => {
       leaderGain += match;
       if (match >= 2) leaderPlaceHit = true;
+      if (match > 0) leaderReasons.push({ kind: "match", with: p.id, ...same(leader, p), points: match });
     };
+    const washed: Reason[] = rain && stickOf(leader).place === stickOf(p).place ? [{ kind: "rain", with: leader.id, points: 0 }] : [];
+    if (washed.length) leaderReasons.push({ kind: "rain", with: p.id, points: 0 });
     if (isBlocked(s, p.id)) {
       // 누를 이유가 없는 사람 때문에 선이 손해 보지 않도록 자동 판정한다.
       creditLeader();
-      gains.set(p.id, { result: "blocked", match, gain: 0, placeHit: false });
+      gains.set(p.id, { result: "blocked", match, gain: 0, placeHit: false, reasons: [{ kind: "blocked", card: blockingCard(s, p.id)!, points: 0 }] });
       continue;
     }
     let best = match;
+    let partner = leader;
     if (usedNow(s, p.id, "anyone"))
-      for (const o of s.players) if (o !== p) best = Math.max(best, matchPoints(stickOf(o), stickOf(p), rain));
+      for (const o of s.players) {
+        const points = o === p ? 0 : matchPoints(stickOf(o), stickOf(p), rain);
+        if (points > best) [best, partner] = [points, o];
+      }
     const r = s.responses[p.id];
     const called = r?.kind === "call" && r.call;
     if (called && best > 0) {
       creditLeader();
-      gains.set(p.id, { result: "hit", match, gain: best, placeHit: best >= 2 });
+      const reasons: Reason[] = [...washed, { kind: "match", with: partner.id, ...same(partner, p), points: best }];
+      gains.set(p.id, { result: "hit", match, gain: best, placeHit: best >= 2, reasons });
     } else {
-      gains.set(p.id, { result: called ? "wrong" : best > 0 ? "missed" : "pass", match, gain: called ? -1 : 0, placeHit: false });
+      const reason: Reason = called ? { kind: "wrong", points: -1 }
+        : best > 0 ? { kind: "missed", with: partner.id, ...same(partner, p), points: 0 }
+        : { kind: "none", points: 0 };
+      if (!called && match > 0) leaderReasons.push({ kind: "missed", with: p.id, ...same(leader, p), points: 0 });
+      gains.set(p.id, { result: called ? "wrong" : best > 0 ? "missed" : "pass", match, gain: called ? -1 : 0, placeHit: false, reasons: [...washed, reason] });
     }
   }
-  const leaderBlocked = isBlocked(s, leader.id);
+  const leaderBlock = blockingCard(s, leader.id);
+  const leaderBlocked = leaderBlock !== null;
+  if (leaderReasons.length === 0) leaderReasons.push({ kind: "none", points: 0 });
   gains.set(leader.id, {
     result: leaderBlocked ? "blocked" : "leader", match: 0,
     gain: leaderBlocked ? 0 : leaderGain, placeHit: !leaderBlocked && leaderPlaceHit,
+    reasons: leaderBlock ? [{ kind: "blocked", card: leaderBlock, points: 0 }] : leaderReasons,
   });
 
   const entries: RoundEntry[] = s.players.map((p) => {
     const g = gains.get(p.id)!;
     let gain = g.gain;
+    let reasons = g.reasons;
+    const bonus = (card: CardType, points: number) => {
+      gain += points;
+      reasons = [...reasons, { kind: "card", card, points }];
+    };
     if (g.result !== "blocked") {
       const matched = p === leader ? leaderMatched : g.match > 0;
-      if (usedNow(s, p.id, "coin") && !matched) gain = 1;
-      if (usedNow(s, p.id, "famous") && g.placeHit) gain += 1;
-      if (usedNow(s, p.id, "love") && gain > 0) gain *= 2;
-      if (p.bonusHour === hour && gain > 0) gain += 2;
+      if (usedNow(s, p.id, "coin") && !matched) {
+        // 잘못 눌러 생긴 감점도 이 카드의 1점으로 바뀐다.
+        gain = 0;
+        reasons = reasons.filter((r) => r.kind === "rain");
+        bonus("coin", 1);
+      }
+      if (usedNow(s, p.id, "famous") && g.placeHit) bonus("famous", 1);
+      if (usedNow(s, p.id, "love") && gain > 0) bonus("love", gain);
+      if (p.bonusHour === hour && gain > 0) bonus("patience", 2);
     }
     const before = p.score;
     p.score = Math.max(0, before + gain);
-    return { playerId: p.id, stick: stickOf(p), result: g.result, match: g.match, delta: p.score - before, total: p.score };
+    const delta = p.score - before;
+    if (delta !== gain) reasons = [...reasons, { kind: "floor", points: delta - gain }];
+    return { playerId: p.id, stick: stickOf(p), result: g.result, match: g.match, delta, total: p.score, reasons };
   });
   s.history.push({ hour, leader: leader.id, cards: s.active, entries });
   s.phase = "reveal";

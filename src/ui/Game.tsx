@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, type PointerEvent } from "react";
 import { CARDS } from "../engine/cards";
 import { nextHour, ranking } from "../engine/game";
 import { HOURS, type ActiveCard, type CallResult, type Command, type Hour, type PlayerId, type RoundResult, type Stick } from "../engine/types";
 import type { PlayerView } from "../engine/view";
 import type { RoomView } from "../session/protocol";
 import { Art } from "./art";
+import { useStickDrag, type DropTarget } from "./drag";
 import { Countdown, StickFace, hourText } from "./parts";
+import { Reasons, signed } from "./reasons";
 import { Rules } from "./Rules";
 
 interface Props {
@@ -62,9 +64,13 @@ function Waiting({ game, nameOf }: StepProps) {
   return names.length ? <p className="waiting">{names.join(", ")} 기다리는 중…</p> : null;
 }
 
-function Timetable({ game, nameOf, mine, picked, onHour, canPick }: {
+type Grab = (stick: Stick, e: PointerEvent) => void;
+
+function Timetable({ game, nameOf, mine, picked, onHour, canPick, grab, held, over }: {
   game: PlayerView; nameOf: NameOf; mine: Partial<Record<Hour, Stick>>; picked?: Hour | null;
   onHour?: (h: Hour) => void; canPick: (h: Hour) => boolean;
+  /** 놓은 스틱을 끌어 옮길 때 쓴다. held는 끌고 있는 스틱, over는 그 아래의 칸 */
+  grab?: Grab; held?: number; over?: DropTarget;
 }) {
   return (
     <div className="timetable">
@@ -75,11 +81,14 @@ function Timetable({ game, nameOf, mine, picked, onHour, canPick }: {
         return (
           <div key={h} className="hourwrap">
             {h === 13 && <div className="lunchline">12시 점심시간</div>}
-            <button className={`hour ${picked === h ? "picked" : ""}`} disabled={!onHour || !canPick(h)} onClick={() => onHour?.(h)}>
+            <button className={`hour ${picked === h ? "picked" : ""} ${over === h ? "over" : ""}`} disabled={!onHour || !canPick(h)}
+              data-hour={onHour && canPick(h) ? h : undefined} onClick={() => onHour?.(h)}>
               <b>{hourText(h)}</b>
               <span className="slot">
-                {stick ? <StickFace stick={stick} /> : <span className="hole">{picked === h ? "이 시간으로" : ""}</span>}
-                {own && <small className="note">내 고정 약속</small>}
+                {stick ? (
+                  <span className={grab && !own ? `grab ${held === stick.id ? "held" : ""}` : ""} onPointerDown={grab && !own ? (e) => grab(stick, e) : undefined}><StickFace stick={stick} /></span>
+                ) : <span className="hole">{picked === h ? "이 시간으로" : ""}</span>}
+                {own && <small className="note">📌 공개함</small>}
                 {owner && !own && (
                   <small className="note">📌 {nameOf(owner.id)}: {owner.fixed!.stick.place} · {owner.fixed!.stick.action}</small>
                 )}
@@ -150,14 +159,21 @@ function Fix(props: StepProps) {
   const [hour, setHour] = useState<Hour | null>(null);
   const myTurn = game.waiting[0] === game.me;
   const taken = (h: Hour) => game.players.some((p) => p.fixed?.hour === h);
+  const { grab, skipClick, ghost, held, over } = useStickDrag((s, to) => {
+    if (to === "tray") setHour(null);
+    if (to === null || to === "tray") return;
+    setStick(s);
+    setHour(to);
+  });
   return (
-    <section className="step">
+    <section className="step" onClickCapture={skipClick}>
+      {ghost}
       <h2>{myTurn ? "내 고정 약속을 정하세요" : `${nameOf(game.waiting[0])} 님이 고정 약속을 정하는 중`}</h2>
-      <p className="hint">스틱 1개와 시간을 골라요. 모두에게 공개되고, 그 시간의 선이 돼요.</p>
+      <p className="hint">스틱 1개를 시간에 끌어다 놓으세요. 모두에게 공개되고, 그때 내가 선이 돼요.</p>
       <Timetable game={game} nameOf={nameOf} mine={hour && stick ? { [hour]: stick } : {}} picked={hour}
-        onHour={myTurn ? setHour : undefined} canPick={(h) => !taken(h)} />
+        onHour={myTurn ? setHour : undefined} canPick={(h) => !taken(h)} grab={myTurn ? grab : undefined} held={held} over={over} />
       <div className="tray">
-        <Hand sticks={game.hand.filter((s) => !(hour && s.id === stick?.id))} picked={stick?.id} onPick={myTurn ? setStick : undefined} />
+        <Hand sticks={game.hand.filter((s) => !(hour && s.id === stick?.id))} picked={stick?.id} onPick={myTurn ? setStick : undefined} grab={myTurn ? grab : undefined} held={held} />
         {myTurn && (
           <button className="primary" disabled={!stick || !hour} onClick={() => act({ type: "fix", stickId: stick!.id, hour: hour! })}>
             {stick && hour ? `${hourText(hour)}에 공개하기` : "스틱과 시간을 고르세요"}
@@ -168,11 +184,12 @@ function Fix(props: StepProps) {
   );
 }
 
-function Hand({ sticks, picked, onPick }: { sticks: Stick[]; picked?: number; onPick?: (s: Stick) => void }) {
+function Hand({ sticks, picked, onPick, grab, held }: { sticks: Stick[]; picked?: number; onPick?: (s: Stick) => void; grab?: Grab; held?: number }) {
   return (
     <div className="hand" aria-label="내 스틱">
       {sticks.map((s) => (
-        <button key={s.id} className={picked === s.id ? "picked" : ""} aria-pressed={picked === s.id} disabled={!onPick} onClick={() => onPick?.(s)}>
+        <button key={s.id} className={`${picked === s.id ? "picked" : ""} ${grab ? "grab" : ""} ${held === s.id ? "held" : ""}`} aria-pressed={picked === s.id}
+          disabled={!onPick} onClick={() => onPick?.(s)} onPointerDown={grab && ((e) => grab(s, e))}>
           <StickFace stick={s} />
         </button>
       ))}
@@ -183,7 +200,23 @@ function Hand({ sticks, picked, onPick }: { sticks: Stick[]; picked?: number; on
 function Place(props: StepProps) {
   const { game, act, nameOf } = props;
   const [board, setBoard] = useState<Partial<Record<Hour, Stick>>>({});
+  /** 눌러서 고른 스틱. 이어서 시간을 누르면 그 자리로 간다. */
   const [picked, setPicked] = useState<Stick | null>(null);
+  const hourOf = (s: Stick) => HOURS.find((h) => board[h]?.id === s.id);
+  /** 다른 스틱이 있던 칸에 놓으면 서로 자리를 바꾼다. */
+  const put = (s: Stick, to: DropTarget) => {
+    setPicked(null);
+    if (to === null) return;
+    const from = hourOf(s);
+    const next = { ...board };
+    if (from) delete next[from];
+    if (to !== "tray") {
+      if (from && board[to] && to !== from) next[from] = board[to];
+      next[to] = s;
+    }
+    setBoard(next);
+  };
+  const { grab, skipClick, ghost, held, over } = useStickDrag(put);
   const myHour = game.players.find((p) => p.id === game.me)!.fixed!.hour;
   if (game.hand.length === 0)
     return (
@@ -197,26 +230,23 @@ function Place(props: StepProps) {
     );
   const rest = game.hand.filter((s) => !Object.values(board).some((b) => b.id === s.id));
   const tap = (h: Hour) => {
-    const next = { ...board };
-    if (picked) {
-      next[h] = picked;
-      setPicked(null);
-    } else if (next[h]) {
-      setPicked(next[h]!);
-      delete next[h];
-    } else return;
-    setBoard(next);
+    if (picked) put(picked, h);
+    else if (board[h]) setPicked(board[h]!);
   };
   return (
-    <section className="step">
+    <section className="step" onClickCapture={skipClick}>
+      {ghost}
       <h2>비밀 일정을 채우세요</h2>
-      <p className="hint">스틱을 누르고 시간을 누르세요.{game.mode === "hard" && " 끝내면 나도 다시 볼 수 없으니 외워 두세요."}</p>
-      <Timetable game={game} nameOf={nameOf} mine={board} onHour={tap} canPick={(h) => h !== myHour} />
-      <div className="tray">
-        {rest.length > 0 && <Hand sticks={rest} picked={picked?.id} onPick={(s) => setPicked(picked?.id === s.id ? null : s)} />}
+      <p className="hint">
+        {rest.length ? "스틱을 끌어서 원하는 시간에 놓으세요." : "스틱을 끌면 순서를 바꿀 수 있어요."}
+        {game.mode === "hard" && " 완료하면 나도 다시 볼 수 없으니 외워 두세요."}
+      </p>
+      <Timetable game={game} nameOf={nameOf} mine={board} picked={picked ? hourOf(picked) : null} onHour={tap} canPick={(h) => h !== myHour} grab={grab} held={held} over={over} />
+      <div className={`tray ${over === "tray" ? "over" : ""}`}>
+        {rest.length > 0 && <Hand sticks={rest} picked={picked?.id} onPick={(s) => setPicked(picked?.id === s.id ? null : s)} grab={grab} held={held} />}
         <button className="primary" disabled={rest.length > 0}
           onClick={() => act({ type: "place", board: Object.fromEntries(Object.entries(board).map(([h, s]) => [h, s.id])) })}>
-          {rest.length ? `${rest.length}개 남았어요` : game.mode === "hard" ? "다 외웠어요, 숨기기" : "이대로 숨기기"}
+          {rest.length ? `${rest.length}개 더 놓아 주세요` : "정하기 완료"}
         </button>
       </div>
     </section>
@@ -340,9 +370,8 @@ function Call(props: StepProps) {
 }
 
 const RESULT_TEXT: Record<CallResult, string> = { leader: "선", hit: "통했다!", wrong: "착각했다", missed: "놓쳤다", pass: "안 통함", blocked: "득점 불가" };
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-function Round({ round, nameOf }: { round: RoundResult; nameOf: NameOf }) {
+function Round({ round, me, nameOf }: { round: RoundResult; me: PlayerId; nameOf: NameOf }) {
   const sorted = [...round.entries].sort((a, b) => Number(b.playerId === round.leader) - Number(a.playerId === round.leader));
   return (
     <ul className="round">
@@ -351,6 +380,7 @@ function Round({ round, nameOf }: { round: RoundResult; nameOf: NameOf }) {
           <span className="who"><b>{nameOf(e.playerId)}</b><small>{RESULT_TEXT[e.result]}</small></span>
           <StickFace stick={e.stick} />
           <strong>{signed(e.delta)}</strong>
+          <Reasons entry={e} leader={round.leader} me={me} nameOf={nameOf} />
         </li>
       ))}
     </ul>
@@ -367,7 +397,7 @@ function Reveal(props: StepProps) {
       <h2 className="mid">{hourText(round.hour)} 결과</h2>
       {mine.delta > 0 && <div className="burst"><b>통했다!</b><span>{signed(mine.delta)}</span></div>}
       <UsedCards cards={round.cards} nameOf={nameOf} />
-      <Round round={round} nameOf={nameOf} />
+      <Round round={round} me={game.me} nameOf={nameOf} />
       {game.waiting.includes(game.me) ? (
         <button className="primary" onClick={() => act({ type: "ready" })}>{next === null ? "최종 결과 보기" : next === 13 ? "점심시간으로" : `${hourText(next)}로`}</button>
       ) : <Waiting {...props} />}
@@ -389,7 +419,7 @@ function Final({ game, nameOf, onAgain }: StepProps & { onAgain: (() => void) | 
       {onAgain ? <button className="primary" onClick={onAgain}>대기실로 가서 다시 하기</button> : <p className="waiting">방장이 다음 게임을 준비하면 대기실로 돌아가요.</p>}
       <details>
         <summary>시간대별 기록</summary>
-        {game.history.map((r) => <div key={r.hour}><h3>{hourText(r.hour)}</h3><UsedCards cards={r.cards} nameOf={nameOf} /><Round round={r} nameOf={nameOf} /></div>)}
+        {game.history.map((r) => <div key={r.hour}><h3>{hourText(r.hour)}</h3><UsedCards cards={r.cards} nameOf={nameOf} /><Round round={r} me={game.me} nameOf={nameOf} /></div>)}
       </details>
     </section>
   );

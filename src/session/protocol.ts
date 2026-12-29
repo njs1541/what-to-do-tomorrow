@@ -1,7 +1,7 @@
 import type { Command, GameState, Hour, Mode, Phase, PlayerId } from "../engine/types";
 import type { PlayerView } from "../engine/view";
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const EVENT_SECONDS = 20;
 /** 노말은 내 스틱을 열어 볼 시간이 필요해 더 길다. */
 export const CALL_SECONDS: Record<Mode, number> = { normal: 10, hard: 5 };
@@ -31,7 +31,7 @@ export interface RoomView {
   game: PlayerView | null;
 }
 
-export type ClosedReason = "full" | "playing" | "version" | "kicked" | "ended" | "replaced";
+export type ClosedReason = "full" | "playing" | "version" | "kicked" | "ended" | "replaced" | "update";
 
 export type ClientMessage =
   | { t: "hello"; v: number; name: string; token?: string }
@@ -49,6 +49,8 @@ export interface SessionSnapshot {
   room: RoomView | null;
   notice: { id: number; text: string } | null;
   closedText: string | null;
+  /** 업데이트 때문에 방이 닫혔으면 참 */
+  closedForUpdate?: boolean;
 }
 
 /** 화면이 방장과 참가자를 같은 방법으로 다루기 위한 공통 형태 */
@@ -75,6 +77,8 @@ export interface SavedGuest {
   code: string;
   name: string;
   token: string;
+  /** 게임이 시작된 방인지 */
+  playing: boolean;
 }
 
 export function randomToken(): string {
